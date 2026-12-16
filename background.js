@@ -4,27 +4,33 @@
 
 import { getState, findBlockedSite, hasPass } from "./sites.js";
 
-async function checkNavigation(details) {
-  if (details.frameId !== 0) return; // only the main page, not ads or embeds inside it
-
+async function sendToBouncerIfBlocked(tabId, url) {
   const { blocked, passes } = await getState();
-  const site = findBlockedSite(details.url, blocked);
+  const site = findBlockedSite(url, blocked);
   if (!site || hasPass(site, passes)) return;
 
   const bouncerUrl =
     chrome.runtime.getURL("bouncer.html") +
     "?site=" + encodeURIComponent(site) +
-    "&url=" + encodeURIComponent(details.url);
+    "&url=" + encodeURIComponent(url);
 
   try {
-    await chrome.tabs.update(details.tabId, { url: bouncerUrl });
+    await chrome.tabs.update(tabId, { url: bouncerUrl });
   } catch {
-    // The tab closed or was a hidden preload. Nothing to do.
+    // The tab was already closed. Nothing to do.
   }
 }
 
-// Fires when you open a new page.
-chrome.webNavigation.onBeforeNavigate.addListener(checkNavigation);
-// Fires when a site like YouTube changes page without fully reloading,
-// so you get kicked out once your pass runs out.
-chrome.webNavigation.onHistoryStateUpdated.addListener(checkNavigation);
+// Fires the moment you start opening a page, so the bouncer shows up
+// before the site even loads.
+chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+  if (details.frameId !== 0) return; // only the main page, not ads or embeds inside it
+  sendToBouncerIfBlocked(details.tabId, details.url);
+});
+
+// Backup: fires whenever a tab's address changes. This catches pages Chrome
+// preloaded while you were typing, and sites like YouTube that change page
+// without fully reloading, so you get kicked out once your pass runs out.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.url) sendToBouncerIfBlocked(tabId, changeInfo.url);
+});
