@@ -1,0 +1,9 @@
+# Files Git should never save or upload.
+
+# Secrets (like an AI API key) go in here, never in the code.
+.env
+config.local.js
+
+# Junk files Windows and Mac create on their own
+Thumbs.db
+.DS_Store
