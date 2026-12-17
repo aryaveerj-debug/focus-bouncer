@@ -177,7 +177,7 @@ const safeTarget = targetSite && findBlockedSite(targetUrl ?? '', [targetSite]) 
 const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
 let S = 8, W = 0, H = 0, GY = 0, lay = {}, bg, f = 0, mood = 'idle', lastType = -999;
 let doorOpen = 0, doorOpenTarget = 0, glow = 0, bolt = 1, keyAnim = null, keyInLock = false, cars = [], steam = [], drops = [], motes = [];
-let locked = [], selected = null, busy = false, pendingRemove = null;
+let locked = [], selected = null, busy = false, pendingRemove = null, pendingAsk = null;
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const ev = v => Math.round(v / 2) * 2;
 const B = 2;
@@ -357,7 +357,7 @@ function renderRack() {
   const rack = $('rack'), spots = $('spots'); rack.innerHTML = ''; spots.innerHTML = '';
   locked.forEach((site, i) => {
     const t = document.createElement('button'); t.type = 'button';
-    t.className = 'px' + (site === selected && screen === 'door' ? ' using' : '');
+    t.className = 'px' + (site === selected && screen === 'door' ? ' using' : '') + (site === pendingAsk && screen === 'key' ? ' asking' : '');
     t.textContent = site; t.onclick = () => clickKey(site);
     if (screen === 'key') {
       t.title = `ask Dez to let you into ${site}`;
@@ -385,8 +385,12 @@ function setMood(m, text) {
 async function clickKey(site) {
   audio();
   if (busy) return;
-  if (screen === 'key') {                          // on the key rack: take that key to the door and ask
-    busy = true; SFX.jingle(); speak(`the ${site} key? aight, meet me at the door.`);
+  if (screen === 'key') {                          // on the key rack: click twice to take that key to the door
+    if (pendingAsk !== site) {
+      pendingAsk = site; pendingRemove = null; SFX.jingle(); speak(`want in to ${site}? click it again and meet me at the door.`); renderRack();
+      setTimeout(() => { if (pendingAsk === site) { pendingAsk = null; renderRack(); } }, 4000); return;
+    }
+    pendingAsk = null; busy = true; speak(`the ${site} key? aight, meet me at the door.`);
     setTimeout(() => { location.href = `bouncer.html?site=${encodeURIComponent(site)}&url=${encodeURIComponent('https://' + site + '/')}`; }, 700);
     return;
   }
@@ -398,7 +402,7 @@ async function clickKey(site) {
 async function removeKey(site) {                   // the x next to a tag: click twice to stop locking a site
   audio(); if (busy) return;
   if (pendingRemove !== site) {
-    pendingRemove = site; SFX.jingle(); speak(`stop locking ${site}? you sure? click it again.`); renderRack();
+    pendingRemove = site; pendingAsk = null; SFX.jingle(); speak(`stop locking ${site}? you sure? click it again.`); renderRack();
     setTimeout(() => { if (pendingRemove === site) { pendingRemove = null; renderRack(); } }, 4000); return;
   }
   pendingRemove = null;
@@ -509,6 +513,8 @@ $('leave').onclick = async () => { const tab = await chrome.tabs.getCurrent(); i
 
 $('doorUI').hidden = screen !== 'door'; $('keyUI').hidden = screen !== 'key';
 $('tourBtn').hidden = $('resetBtn').hidden = screen !== 'key';
+$('rackBtn').hidden = screen !== 'door';
+$('rackBtn').onclick = () => { location.href = 'bouncer.html?mode=keys'; };   // back to the key rack (add, remove, ask)
 $('tourBtn').onclick = () => { audio(); showTour(0); };
 let resetArmed = false;
 $('resetBtn').onclick = async () => {                // for testing: forget every pass and excuse
