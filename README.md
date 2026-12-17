@@ -1,15 +1,29 @@
 # 🕶️ Focus Bouncer
 
-A Chrome extension that guards your most distracting sites. Try to open one and a bouncer stops you at the door. Convince it you actually need to get in, and you get a 10-minute pass.
+A Chrome extension that guards your most distracting sites. Try to open one and **Dez**, a pixel-art bouncer, stops you at the door. Give him a real reason (or earn a short break) and he unlocks it for a few minutes. Lazy excuses get roasted.
 
-## How to try it
+![Dez at the door](design-preview/r5-3-refusal-reason.jpg)
 
-1. Open Chrome and go to `chrome://extensions`
-2. Turn on **Developer mode** (top right)
-3. Click **Load unpacked** and pick this `focus-bouncer` folder
-4. Go to youtube.com and meet Dez, the bouncer
+## Install it (about 2 minutes)
 
-Click the extension's icon (pin it from the puzzle-piece menu) to open the **key rack**: write a website on the key tag and press Enter to lock it. Click a tag to ask Dez to let you in, or × to stop locking it. A short tutorial runs the first time.
+It isn't on the Chrome Web Store yet, so you load it yourself:
+
+1. On this page, click the green **Code** button, then **Download ZIP**.
+2. Find the ZIP in your Downloads and unzip it (right-click → **Extract All**).
+3. Open Chrome and go to `chrome://extensions`.
+4. Turn on **Developer mode** (switch in the top right).
+5. Click **Load unpacked** and pick the unzipped `focus-bouncer` folder (the one with `manifest.json` inside).
+6. Click the puzzle-piece icon in Chrome's toolbar and pin **Focus Bouncer**.
+
+The key rack opens with a short tutorial. Try opening youtube.com to meet Dez.
+
+## How to use it
+
+- **Lock a site:** click the Focus Bouncer icon to open the key rack. Write a website on the key tag (`reddit`, `yt`, `insta` all work) and press Enter.
+- **Get in:** open a locked site, or click its tag on the rack twice. Tell Dez why. Specific school reasons work. Breaks are allowed sometimes, but not back to back.
+- **Stop locking a site:** click the × next to its tag twice.
+
+Dez remembers your passes for 24 hours. Everything stays on your computer, and nothing is sent anywhere.
 
 ## What's in here
 
