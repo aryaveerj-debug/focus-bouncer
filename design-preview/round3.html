@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Bouncer: round 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --s: 8; --ink: #f6f1ff; --berry: #e05a7a; --teal: #4fd6c4; --warm: #ffcf7a; --paper: #f3ecdc; --paper-ink: #2b2236; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0b18; }
+  body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
+  #scene { position: fixed; left: 0; top: 0; image-rendering: pixelated; }
+
+  /* everything placed on the scene's own chunky pixel grid */
+  .at { position: fixed; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px); width: calc(var(--w) * var(--s) * 1px); }
+  .px { box-shadow: 0 -4px 0 0 var(--b), 0 4px 0 0 var(--b), -4px 0 0 0 var(--b), 4px 0 0 0 var(--b); }
+
+  /* ---------- door screen: brass plate, pinned note, knocker ---------- */
+  .plate { --b: #6b4a14; background: linear-gradient(#f2c860, #d9a23a); padding: 6px 12px 8px; color: #3a2606; }
+  .plate small { display: block; font: 700 15px "Pixelify Sans"; letter-spacing: .12em; opacity: .75; }
+  .plate input { width: 100%; background: none; border: none; outline: none; font: 600 26px/1.1 "Pixelify Sans"; color: #2a1a02; }
+  .plate input::placeholder { color: #8a6420; }
+  .plate:focus-within { --b: #fff; }
+  .plate .found { font: 600 15px "Pixelify Sans"; color: #5a3a08; min-height: 18px; }
+
+  .note { --b: #c9bda4; background: var(--paper); color: var(--paper-ink); padding: 18px 14px 12px; transform: rotate(-2.2deg); transform-origin: 20% 0; }
+  .note::before { content: ""; position: absolute; top: 6px; left: 46%; width: 14px; height: 14px; background: var(--berry); box-shadow: 0 0 0 3px #7a1e3a; }
+  .note label { display: block; font: 700 16px "Pixelify Sans"; letter-spacing: .1em; color: #7a1e3a; margin-bottom: 4px; }
+  .note textarea { width: 100%; height: calc(var(--h) * var(--s) * 1px - 70px); resize: none; background: repeating-linear-gradient(transparent 0 29px, #d6cbb4 29px 31px); border: none; outline: none; font: 500 23px/31px "Pixelify Sans"; color: var(--paper-ink); }
+  .note textarea::placeholder { color: #9a8f80; }
+  .note:focus-within { --b: var(--berry); }
+
+  .knock { --b: #12302e; border: none; cursor: pointer; background: var(--teal); color: #08201e; font: 700 24px "Pixelify Sans"; padding: 12px 0; transform: rotate(1deg); }
+  .knock:hover { filter: brightness(1.1); } .knock:active { transform: translateY(4px) rotate(1deg); }
+  .knock:focus-visible { outline: 4px solid #fff; outline-offset: 8px; }
+
+  /* ---------- key screen: paper tag hanging off the key ---------- */
+  .tag { --b: #9c8c6a; background: var(--paper); color: var(--paper-ink); padding: 12px 14px 10px 30px; transform: rotate(4deg); transform-origin: 10% 0; }
+  .tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 10px; height: 10px; margin-top: -5px; background: #0c0b18; box-shadow: 0 0 0 3px #9c8c6a; }
+  .tag label { display: block; font: 700 15px "Pixelify Sans"; letter-spacing: .1em; color: #7a1e3a; }
+  .tag input { width: 100%; background: none; border: none; outline: none; font: 600 28px/1.15 "Pixelify Sans"; color: var(--paper-ink); }
+  .tag input::placeholder { color: #a09480; }
+  .tag .hint { font: 500 15px "Pixelify Sans"; color: #6e6258; }
+  .tag:focus-within { --b: var(--berry); }
+  .flying { transition: opacity .25s; opacity: 0; pointer-events: none; }
+
+  /* locked sites hang on the wall rack */
+  .rack { display: flex; flex-direction: column; gap: 10px; }
+  .rack span { --b: #9c8c6a; align-self: flex-start; background: var(--paper); color: var(--paper-ink); font: 600 18px "Pixelify Sans"; padding: 4px 10px 4px 22px; position: relative; }
+  .rack span:nth-child(odd) { transform: rotate(-3deg); } .rack span:nth-child(even) { transform: rotate(2deg); margin-left: 8px; }
+  .rack span::before { content: ""; position: absolute; left: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px; background: #0c0b18; }
+
+  /* ---------- speech bubble ---------- */
+  .bubble { --b: #1a1226; position: fixed; max-width: 320px; background: #fffaf0; color: #1a1226; padding: 10px 14px 12px; font: 500 23px/1.15 "Pixelify Sans";
+            filter: drop-shadow(6px 6px 0 rgba(0,0,0,.4)); transform-origin: 0 100%; }
+  .bubble b { display: inline-block; font: 700 13px "Pixelify Sans"; letter-spacing: .16em; background: #1a1226; color: #fff; padding: 2px 7px; margin-bottom: 6px; }
+  .bubble::after { content: ""; position: absolute; left: -14px; bottom: 6px; width: 16px; height: 16px; background: #1a1226; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .bubble.pop { animation: pop .2s steps(3); }
+  @keyframes pop { 0% { transform: scale(.75); } 70% { transform: scale(1.05); } }
+
+  /* ---------- HUD + preview controls ---------- */
+  .hud { position: fixed; left: 20px; top: 18px; --b: rgba(255,255,255,.18); background: rgba(12,11,24,.78); padding: 10px 16px; max-width: 520px; }
+  .hud b { display: block; font: 700 14px "Pixelify Sans"; letter-spacing: .16em; color: var(--teal); }
+  .hud span { font: 500 21px "Pixelify Sans"; }
+  .tabs { position: fixed; right: 18px; top: 18px; display: flex; gap: 12px; }
+  .tabs button { --b: #3a3656; border: none; cursor: pointer; background: #1b1a2e; color: #fff; font: 600 17px "Pixelify Sans"; padding: 8px 12px; }
+  .tabs button[aria-pressed="true"] { --b: #fff; background: #fff; color: #111; }
+  .tabs button:focus-visible { outline: 3px solid var(--teal); outline-offset: 7px; }
+  .moods { position: fixed; right: 16px; bottom: 14px; display: flex; gap: 6px; align-items: center; font: 500 14px "Pixelify Sans"; color: #cfc8e6; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  .moods button { background: #2a2840; color: #fff; border: none; cursor: pointer; font: 600 13px "Pixelify Sans"; padding: 4px 8px; }
+
+  #doorUI > * { transition: opacity .35s .15s; }
+  #doorUI.opened > * { opacity: 0; pointer-events: none; }
+  [hidden] { display: none !important; }
+  .shake { animation: shake .36s steps(2); }
+  @keyframes shake { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -3px 0; } }
+  @media (prefers-reduced-motion: reduce) { .bubble.pop, .shake { animation: none !important; } }
+</style>
+</head>
+<body>
+  <canvas id="scene" role="img" aria-label="Pixel art street at night: a teal door in a brick wall, guarded by a bouncer"></canvas>
+
+  <!-- door screen -->
+  <form id="doorUI" autocomplete="off">
+    <label class="at plate px" id="plate"><small>WHERE TO?</small><input id="site" placeholder="reddit…" spellcheck="false"><div class="found" id="found"></div></label>
+    <div class="at note px" id="note"><label for="why">WHY THO?</label><textarea id="why" placeholder="work, a break, whatever. just be real."></textarea></div>
+    <button class="at knock px" id="knock" type="submit">KNOCK</button>
+  </form>
+
+  <!-- key screen -->
+  <form id="keyUI" autocomplete="off" hidden>
+    <label class="at tag px" id="tag"><label for="lockSite">LOCK WHICH SITE?</label><input id="lockSite" placeholder="youtube" spellcheck="false"><div class="hint" id="tagHint">press Enter to lock it</div></label>
+  </form>
+  <div class="at rack" id="rack"></div>
+
+  <div class="bubble px" id="bubble" role="status" aria-live="polite"><b>DEZ</b><div id="say">…</div></div>
+
+  <div class="hud px" id="hud"><b id="hudStep">STEP 1</b><span id="hudText">write a site on the key, hit Enter</span></div>
+  <nav class="tabs" aria-label="Preview screens">
+    <button class="px" data-screen="key" aria-pressed="false">1 · Lock a site</button>
+    <button class="px" data-screen="door" aria-pressed="true">2 · At the door</button>
+  </nav>
+  <div class="moods">test moods: <button data-mood="idle">chill</button><button data-mood="sus">sus</button><button data-mood="nope">nope</button><button data-mood="yes">let in</button></div>
+
+<script>
+/* ================= pixel engine (hue-shifted ramps + selective outline) ================= */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LV = (() => { const v = [-0.55, -0.6, 0.58]; const m = Math.hypot(...v); return v.map(a => a / m); })();
+const RAMP = {
+  skin:   ['#2a1420','#5e3028','#8a4a32','#b56e48','#d9996a'],
+  hair:   ['#0a0710','#16101c','#241a2c','#3a2c44','#4e3e5c'],
+  jacket: ['#09080f','#17151f','#24212f','#36324a','#4f4a6a'],
+  hoodie: ['#2a0c18','#7a1e3a','#b8325a','#e05a7a','#ff9ab0'],
+  pants:  ['#0b0f1c','#1a2238','#27324f','#3a4870','#566694'],
+  shoe:   ['#2c2838','#8a87a0','#d6d4e2','#f6f5fb','#ffffff'],
+  gold:   ['#4a200e','#a8561a','#e49a2a','#ffd45a','#fff4b8'],
+  board:  ['#2a1508','#6b3c18','#9a5a26','#c27c3a','#e0a060'],
+  paper:  ['#4a4458','#bdb6c8','#ece8f2','#ffffff','#ffffff'],
+};
+function sprite(w, h) { return { w, h, col: new Array(w * h).fill(null), out: new Array(w * h).fill(null) }; }
+function blob(S, o) {
+  const p = o.p || 2, k = 1.1;
+  const inside = (x, y) => { const nx = (x + .5 - o.cx) / o.rx, ny = (y + .5 - o.cy) / o.ry; return Math.abs(nx) ** p + Math.abs(ny) ** p <= 1 && (!o.clip || o.clip(x, y)); };
+  for (let y = Math.max(0, Math.floor(o.cy - o.ry - 1)); y <= Math.min(S.h - 1, Math.ceil(o.cy + o.ry + 1)); y++)
+    for (let x = Math.max(0, Math.floor(o.cx - o.rx - 1)); x <= Math.min(S.w - 1, Math.ceil(o.cx + o.rx + 1)); x++) {
+      if (!inside(x, y)) continue;
+      const nx = (x + .5 - o.cx) / o.rx, ny = (y + .5 - o.cy) / o.ry, d = Math.abs(nx) ** p + Math.abs(ny) ** p;
+      const gx = Math.sign(nx) * Math.abs(nx) ** (p - 1), gy = Math.sign(ny) * Math.abs(ny) ** (p - 1), gz = Math.sqrt(Math.max(0, 1 - d)) * k;
+      const lam = (gx * LV[0] + gy * LV[1] + gz * LV[2]) / (Math.hypot(gx, gy, gz) || 1);
+      let band = o.flat ?? (lam < 0.12 ? 1 : lam < 0.58 ? 2 : lam < 0.88 ? 3 : 4);
+      if (o.edge && (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1))) band = 1;
+      const i = y * S.w + x; S.col[i] = o.ramp[band]; S.out[i] = o.ramp[0];
+    }
+}
+function R(S, x, y, w, h, c) { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) { if (xx < 0 || yy < 0 || xx >= S.w || yy >= S.h) continue; const i = yy * S.w + xx; S.col[i] = c; S.out[i] = S.out[i] || '#120c1c'; } }
+function bake(S) {
+  const c = document.createElement('canvas'); c.width = S.w; c.height = S.h; const g = c.getContext('2d');
+  for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {
+    const i = y * S.w + x; if (S.col[i]) { g.fillStyle = S.col[i]; g.fillRect(x, y, 1, 1); continue; }
+    const n = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].find(([a, b]) => a >= 0 && b >= 0 && a < S.w && b < S.h && S.col[b * S.w + a]);
+    if (n) { g.fillStyle = S.out[n[1] * S.w + n[0]] || '#120c1c'; g.fillRect(x, y, 1, 1); }
+  }
+  return c;
+}
+
+/* ================= DEZ, the bouncer (40 x 72, three-quarter, never mirrored) ================= */
+function drawDez(S, st) {
+  const { mood, u, blink, look, f, holdKey } = st;
+  const nod = mood === 'yes' && Math.floor(f / 4) % 2 ? 1 : 0, hu = u + nod, t = mood === 'sus' ? -1 : 0;
+  // legs + sneakers (weight on his left leg, other foot turned out)
+  blob(S, { cx: 14, cy: 57, rx: 5, ry: 11.5, p: 3, ramp: RAMP.pants });
+  blob(S, { cx: 25.5, cy: 58, rx: 5.5, ry: 11, p: 3, ramp: RAMP.pants });
+  blob(S, { cx: 12, cy: 69, rx: 6.5, ry: 2.6, ramp: RAMP.shoe }); blob(S, { cx: 28, cy: 69.5, rx: 7, ry: 2.4, ramp: RAMP.shoe });
+  R(S, 7, 71, 10, 1, RAMP.hoodie[2]); R(S, 23, 71, 11, 1, RAMP.hoodie[2]);
+  // back arm (viewer's right)
+  const pocket = mood !== 'nope' && mood !== 'yes';
+  blob(S, { cx: 34, cy: 33 + u, rx: 4.2, ry: 9, ramp: RAMP.jacket, edge: true });
+  if (pocket) blob(S, { cx: 33.5, cy: 44 + u, rx: 3.4, ry: 6, ramp: RAMP.jacket, edge: true });
+  // puffer jacket + hoodie
+  blob(S, { cx: 20, cy: 37 + u, rx: 15.5, ry: 15, p: 2.8, ramp: RAMP.jacket });
+  for (const y of [31, 36, 41, 46]) for (let x = 5; x < 36; x++) { const i = (y + u) * S.w + x; if (RAMP.jacket.includes(S.col[i]) && S.col[i] !== RAMP.jacket[0]) S.col[i] = RAMP.jacket[1]; }
+  blob(S, { cx: 18.5, cy: 38 + u, rx: 4.5, ry: 13, p: 2.4, ramp: RAMP.hoodie, clip: (x, y) => y >= 24 + u });
+  blob(S, { cx: 21, cy: 23 + u, rx: 9, ry: 3.2, ramp: RAMP.hoodie });
+  R(S, 16, 27 + u, 1, 6, '#f2e9f0'); R(S, 21, 27 + u, 1, 4, '#f2e9f0');
+  for (let x = 15; x <= 24; x++) R(S, x, Math.round(25 + u + ((x - 19.5) / 5) ** 2 * 2.5), 1, 1, x % 2 ? RAMP.gold[3] : RAMP.gold[2]);
+  R(S, 19, 28 + u, 2, 2, RAMP.gold[3]);
+  // front arm (viewer's left)
+  blob(S, { cx: 6, cy: 33 + u, rx: 4.2, ry: 9, ramp: RAMP.jacket, edge: true });
+  if (holdKey) {
+    blob(S, { cx: 10, cy: 43 + u, rx: 5, ry: 3, ramp: RAMP.jacket, edge: true });
+    blob(S, { cx: 15, cy: 44 + u, rx: 2.6, ry: 2.4, ramp: RAMP.skin });
+  } else {
+    R(S, 9, 29 + u, 11, 14, RAMP.board[2]); R(S, 10, 31 + u, 9, 11, RAMP.paper[2]);
+    for (const y of [33, 35, 37, 39]) R(S, 11, y + u, y === 39 ? 4 : 7, 1, RAMP.paper[1]);
+    R(S, 12, 28 + u, 5, 2, '#cfd3e0');
+    blob(S, { cx: 11, cy: 42 + u, rx: 6, ry: 2.8, ramp: RAMP.jacket, edge: true });
+    blob(S, { cx: 17, cy: 41 + u, rx: 2.6, ry: 2.4, ramp: RAMP.skin });
+  }
+  if (mood === 'nope') {
+    const w = Math.floor(f / 3) % 2;
+    blob(S, { cx: 36, cy: 22 + u, rx: 3.2, ry: 7, ramp: RAMP.jacket, edge: true });
+    blob(S, { cx: 36 + w, cy: 12 + u, rx: 3.6, ry: 4.2, ramp: RAMP.skin });
+    for (const x of [34, 36, 38]) R(S, x + w, 8 + u, 1, 3, RAMP.skin[1]);
+  } else if (mood === 'yes') {
+    blob(S, { cx: 36, cy: 23 + u, rx: 3.2, ry: 7, ramp: RAMP.jacket, edge: true });
+    blob(S, { cx: 36, cy: 15 + u, rx: 3, ry: 3, ramp: RAMP.skin }); blob(S, { cx: 34.6, cy: 10.5 + u, rx: 1.3, ry: 2.6, ramp: RAMP.skin });
+  }
+  // neck, head, ears, hair, beard
+  blob(S, { cx: 20, cy: 20 + hu, rx: 4.2, ry: 3, ramp: RAMP.skin });
+  blob(S, { cx: 13.6, cy: 13 + hu, rx: 1, ry: 2, ramp: RAMP.skin }); blob(S, { cx: 27, cy: 13 + hu, rx: 1.6, ry: 2.3, ramp: RAMP.skin });
+  blob(S, { cx: 20, cy: 12 + hu, rx: 6.8, ry: 8.2, ramp: RAMP.skin });
+  blob(S, { cx: 20, cy: 7 + hu, rx: 7.4, ry: 5.6, ramp: RAMP.hair, clip: (x, y) => y < 7 + hu || (y < 10 + hu && (x < 15 || x > 25)) });
+  for (let x = 15; x < 26; x += 2) R(S, x + (x % 4 === 1 ? 1 : 0), 2 + hu, 1, 1, RAMP.hair[3]);
+  for (let x = 14; x < 26; x += 3) R(S, x, 4 + hu, 1, 1, RAMP.hair[3]);
+  for (let x = 14; x <= 26; x++) { const y = Math.round(12 + hu + 8.2 * Math.sqrt(Math.max(0, 1 - ((x - 20) / 6.8) ** 2))) - 1; R(S, x, y, 1, 1, RAMP.hair[1]); }
+  R(S, 17 + t, 15 + hu, 6, 1, RAMP.hair[2]);
+  // eyes
+  for (const ex of [15 + t, 21 + t]) {
+    const ey = 11 + hu;
+    if (blink) { R(S, ex, ey + 1, 2, 1, RAMP.hair[0]); continue; }
+    if (mood === 'yes') { R(S, ex, ey + 1, 2, 1, RAMP.hair[0]); R(S, ex, ey, 1, 1, RAMP.skin[1]); continue; }
+    if (mood !== 'nope') R(S, ex, ey, 2, 1, '#f4efe8');
+    R(S, ex, ey + 1, 2, 1, '#f4efe8');
+    const px = look < 0 || t ? ex : ex + 1;
+    R(S, px, mood === 'nope' ? ey + 1 : ey, 1, mood === 'nope' ? 1 : 2, '#140c1c');
+  }
+  // brows (never mirrored: he always looks a bit unimpressed)
+  const B = (x, y, w) => R(S, x, y + hu, w, 1, RAMP.hair[1]);
+  if (mood === 'sus') { B(14, 10, 3); B(20, 7, 3); B(23, 8, 1); }
+  else if (mood === 'nope') { B(14, 8, 2); B(16, 9, 1); B(23, 8, 2); B(22, 9, 1); }
+  else if (mood === 'yes') { B(14, 8, 3); B(21, 8, 3); }
+  else { B(14, 9, 3); B(21, 8, 3); }
+  // nose + mouth
+  R(S, 19 + t, 13 + hu, 1, 2, RAMP.skin[1]); R(S, 19 + t, 12 + hu, 1, 1, RAMP.skin[4]);
+  const M = '#3a1020';
+  if (mood === 'nope') { R(S, 17, 16 + hu, 5, 3, M); R(S, 17, 16 + hu, 5, 1, '#f4efe8'); R(S, 19, 16 + hu, 1, 1, RAMP.gold[3]); }
+  else if (mood === 'yes') { R(S, 16, 15 + hu, 1, 1, M); R(S, 22, 15 + hu, 1, 1, M); R(S, 17, 16 + hu, 5, 2, M); R(S, 17, 16 + hu, 5, 1, '#f4efe8'); R(S, 20, 16 + hu, 1, 1, RAMP.gold[3]); }
+  else if (mood === 'sus') { R(S, 17, 17 + hu, 3, 1, M); R(S, 20, 17 + hu, 1, 1, M); }
+  else { R(S, 17, 17 + hu, 4, 1, M); R(S, 21, 16 + hu, 1, 1, M); }
+  // earpiece
+  R(S, 27, 13 + hu, 1, 2, '#dfe8f5'); for (let y = 15; y < 21; y++) R(S, 27 + (y % 2), y + hu, 1, 1, '#9fb0cc');
+}
+
+/* ================= keys ================= */
+const KEY_SIDE = ['.ooo..............', 'oGGGo.............', 'oG.Gooooooooooooo.', 'oG.GGGGGGGGGGGGGGo', 'oGGGoooooooGoGoGo.', '.ooo.......o.o.o..'];
+const KEY_HANG = ['.ooo.', 'oGGGo', 'oG.Go', 'oGGGo', '.oGo.', '.oGo.', '.oGo.', '.oGGo', '.oGo.', '.oGGo', '..o..'];
+function stamp(g, rows, x, y, pal) { rows.forEach((r, j) => [...r].forEach((c, i) => { if (pal[c]) { g.fillStyle = pal[c]; g.fillRect(x + i, y + j, 1, 1); } })); }
+const KPAL = { o: '#3a1e08', G: '#ffd45a' };
+
+/* ================= scene ================= */
+const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
+let S, W, H, GY, lay = {}, bg, f = 0, mood = 'idle', screen = 'door', lastType = -999;
+let doorOpen = 0, doorOpenTarget = 0, bolt = 1, keyAnim = null, cars = [], steam = [], drops = [], locked = [];
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function layout() {
+  S = Math.max(4, Math.round(innerHeight / 100)); W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S); GY = H - 8;
+  canvas.width = W; canvas.height = H; canvas.style.width = W * S + 'px'; canvas.style.height = H * S + 'px';
+  document.documentElement.style.setProperty('--s', S);
+  const dw = 44, dh = Math.min(80, GY - 8), dx = Math.max(Math.round(W * 0.14), 4), dy = GY - dh - 2;
+  lay = { dx, dy, dw, dh, lockX: dx + dw - 6, lockY: dy + Math.round(dh * 0.56), bx: dx + dw + 7, by: GY - 72 };
+  lay.rackX = lay.bx + 46; lay.rackY = dy + 34; lay.pipeX = W - 9;
+  buildBg(); place();
+}
+
+function buildBg() {
+  bg = document.createElement('canvas'); bg.width = W; bg.height = H; const g = bg.getContext('2d');
+  const F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  seed = 11;
+  const { dx, dy, dw, dh } = lay;
+  // irregular brick wall: uneven brick lengths, a few chipped, colours drift
+  F(0, 0, W, GY, '#191729');
+  const bricks = ['#2b2944', '#302d4c', '#27253f', '#34305a', '#2e2a48'];
+  for (let y = 0, row = 0; y < GY; row++) {
+    const hgt = rnd() < .15 ? 3 : 4; let x = -Math.floor(rnd() * 8);
+    while (x < W) { const w = 6 + Math.floor(rnd() * 6); const c = bricks[Math.floor(rnd() * bricks.length)];
+      F(x + 1, y + 1, w - 1, hgt - 1, c); if (rnd() < .5) F(x + 1, y + 1, w - 1, 1, 'rgba(255,255,255,.04)');
+      if (rnd() < .05) F(x + 1 + Math.floor(rnd() * (w - 2)), y + hgt - 1, 2, 1, '#191729');
+      x += w; }
+    y += hgt;
+  }
+  // drainpipe with a jog in it
+  const pX = lay.pipeX; F(pX, 0, 3, 30, '#3a3756'); F(pX - 2, 30, 5, 3, '#3a3756'); F(pX - 2, 33, 3, GY - 33, '#3a3756'); F(pX, 0, 1, 30, '#57537e'); F(pX - 2, 33, 1, GY - 33, '#57537e');
+  for (const y of [12, 48, 70]) F(y < 30 ? pX - 1 : pX - 3, y, 5, 1, '#232138');
+  // torn poster, peeling corner
+  const qx = lay.rackX - 2 + 30, qy = dy + 4;
+  if (qx + 16 < pX - 3) { F(qx, qy, 16, 22, '#e05a7a'); F(qx + 2, qy + 3, 12, 7, '#ffcf7a'); F(qx + 2, qy + 12, 9, 1, '#2a0c18'); F(qx + 2, qy + 14, 11, 1, '#2a0c18'); F(qx + 2, qy + 16, 6, 1, '#2a0c18');
+    F(qx + 12, qy + 18, 4, 4, '#191729'); F(qx + 11, qy + 18, 1, 1, '#f3ecdc'); F(qx + 12, qy + 17, 3, 1, '#f3ecdc'); F(qx + 11, qy + 19, 2, 2, '#c94a68'); }
+  // graffiti tag (small, low, a bit crooked)
+  g.fillStyle = '#4fd6c4'; for (let i = 0; i < 18; i++) F(dx - 3 - 18 + i, GY - 14 + Math.round(Math.sin(i * .7) * 2), 1, 2, '#4fd6c4');
+  // door frame + stoop
+  F(dx - 4, dy - 4, dw + 8, dh + 4, '#121022'); F(dx - 3, dy - 3, dw + 6, dh + 3, '#2a2742');
+  F(dx - 6, GY - 2, dw + 14, 3, '#3a3756'); F(dx - 6, GY - 2, dw + 14, 1, '#57537e');
+  // wall lamp (only on the right of the door) + its light falling down-left, dithered
+  const lx = dx + dw + 4, ly = dy - 2;
+  for (let y = 0; y < GY; y++) for (let x = Math.max(0, lx - 70); x < Math.min(W, lx + 30); x++) {
+    const d = Math.hypot((x - lx) * .8, (y - ly) * .55);
+    const a = d < 14 ? .14 : d < 26 ? .09 : d < 40 ? .05 : 0;   // three soft bands of warm light
+    if (a) { g.fillStyle = `rgba(255,190,110,${a})`; g.fillRect(x, y, 1, 1); }
+  }
+  F(lx - 1, ly - 4, 5, 6, '#121022'); F(lx, ly - 3, 3, 3, '#ffe3a8'); F(lx, ly, 3, 1, '#ffcf7a');
+  // sidewalk: slabs of uneven width, cracks, curb
+  F(0, GY, W, H - GY, '#1f1d33'); F(0, GY, W, 1, '#3a3756');
+  for (let x = 0; x < W;) { x += 18 + Math.floor(rnd() * 14); F(x, GY + 1, 1, H - GY - 3, '#161428'); }
+  for (let i = 0; i < 4; i++) { let cx = rnd() * W, cy = GY + 2 + rnd() * 3; for (let k = 0; k < 6; k++) { F(cx, cy, 1, 1, '#141224'); cx += 1; cy += rnd() < .5 ? 1 : 0; } }
+  F(0, H - 2, W, 2, '#2c2a46');
+  // puddle near the stoop reflecting the lamp
+  for (let x = -10; x < 14; x++) { const w = Math.round(2.2 * Math.sqrt(Math.max(0, 1 - (x / 12) ** 2))); if (w) F(dx + dw + x + 2, GY + 4 - w / 2, 1, w, '#2a2850'); }
+  F(dx + dw + 4, GY + 3, 3, 1, 'rgba(255,207,122,.5)');
+  // grate in the pavement (steam comes out of it)
+  lay.grateX = Math.min(W - 26, lay.bx + 58); F(lay.grateX, GY + 2, 12, 3, '#121022'); for (let i = 1; i < 12; i += 2) F(lay.grateX + i, GY + 2, 1, 3, '#2c2a46');
+  // the rack the locked keys hang on
+  F(lay.rackX - 2, lay.rackY - 3, 26, 3, '#5a3a22'); F(lay.rackX - 2, lay.rackY - 3, 26, 1, '#7a5232');
+  for (let i = 0; i < 4; i++) F(lay.rackX + 2 + i * 6, lay.rackY, 1, 2, '#c0c4d8');
+}
+
+function drawDoor(g) {
+  const { dx, dy, dw, dh, lockX, lockY } = lay; const F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  // warm room behind the door
+  F(dx, dy, dw, dh, '#ffb25e'); for (let y = dy; y < dy + dh; y++) for (let x = dx; x < dx + dw; x++) if ((x + y) % 2 === 0 && y > dy + dh * .6) F(x, y, 1, 1, '#e8803a');
+  F(dx + 10, dy + 24, 5, 14, '#5a2a3a'); F(dx + 11, dy + 20, 3, 4, '#5a2a3a'); F(dx + 26, dy + 28, 6, 18, '#3a1a2c'); F(dx + 27, dy + 23, 4, 5, '#3a1a2c');
+  const w = Math.max(0, Math.round(dw * (1 - doorOpen * .82)));
+  if (!w) return;
+  // door leaf (hinged on the left, swings in)
+  F(dx, dy, w, dh, '#1f6f6a'); F(dx, dy, w, 1, '#2f9088'); F(dx, dy, 1, dh, '#2f9088'); F(dx + w - 1, dy, 1, dh, '#14504c');
+  if (w > 20) {
+    F(dx + 4, dy + 4, w - 8, 30, '#1a615c'); F(dx + 4, dy + 4, w - 8, 1, '#14504c');
+    F(dx + 4, dy + 40, w - 8, dh - 46, '#1a615c'); F(dx + 4, dy + 40, w - 8, 1, '#14504c');
+    // scuffs, a sticker, worn paint near the handle
+    seed = 77; for (let i = 0; i < 22; i++) F(dx + 2 + rnd() * (w - 4), dy + 2 + rnd() * (dh - 4), 1, 1, rnd() < .5 ? '#2a807a' : '#165a55');
+    F(dx + 6, dy + dh - 9, 6, 5, '#ffcf7a'); F(dx + 7, dy + dh - 8, 4, 1, '#e05a7a'); F(dx + 7, dy + dh - 6, 3, 1, '#e05a7a');
+    F(dx + 2, dy + 6, 2, 3, '#8a8fa8'); F(dx + 2, dy + dh - 10, 2, 3, '#8a8fa8');
+    // lock plate + keyhole
+    const lx = dx + w - 6;
+    F(lx - 2, lockY - 4, 5, 9, '#b07a2a'); F(lx - 2, lockY - 4, 5, 1, '#ffd45a'); F(lx - 1, lockY - 2, 3, 3, '#3a1e08'); F(lx, lockY + 1, 1, 2, '#3a1e08');
+    F(lx - 2, lockY + 7, 5, 2, '#c0c4d8'); // handle
+    // deadbolt: visible across the gap when locked
+    if (bolt > 0) F(dx + w, lockY - 8, Math.round(3 * bolt), 2, '#dfe3f0');
+  }
+}
+
+function frameScene() {
+  f++;
+  const slow = Math.floor(f / 3);
+  doorOpen += Math.sign(doorOpenTarget - doorOpen) * Math.min(.06, Math.abs(doorOpenTarget - doorOpen));
+  ctx.drawImage(bg, 0, 0);
+  // passing car headlights sweep across the wall now and then
+  if (!REDUCED && f % 260 === 0) cars.push({ x: W + 40 });
+  for (const c of cars) { c.x -= 3; ctx.fillStyle = 'rgba(200,230,255,.07)'; ctx.beginPath(); ctx.moveTo(c.x, 0); ctx.lineTo(c.x + 26, 0); ctx.lineTo(c.x + 10, GY); ctx.lineTo(c.x - 22, GY); ctx.fill(); }
+  cars = cars.filter(c => c.x > -60);
+  drawDoor(ctx);
+  // lamp flicker
+  if (!REDUCED && (slow % 97 === 3 || slow % 97 === 5)) { ctx.fillStyle = 'rgba(10,8,20,.25)'; ctx.fillRect(0, 0, W, GY); }
+  // steam from the grate
+  if (!REDUCED && f % 7 === 0) steam.push({ x: lay.grateX + 2 + Math.random() * 8, y: GY + 1, a: .28 });
+  for (const s of steam) { s.y -= .35; s.x += Math.sin((s.y + f) / 9) * .2; s.a -= .0035; ctx.fillStyle = `rgba(220,215,240,${Math.max(0, s.a)})`; ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2); }
+  steam = steam.filter(s => s.a > 0);
+  // light drizzle (sparse, slanted)
+  if (!REDUCED) { if (drops.length < 26) drops.push({ x: Math.random() * W * 1.2, y: -2, v: 1.6 + Math.random() }); for (const d of drops) { d.y += d.v; d.x -= d.v * .35; ctx.fillStyle = 'rgba(180,200,255,.28)'; ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 2); if (d.y > GY + 4) { d.y = -2; d.x = Math.random() * W * 1.2; } } }
+  // keys already locked hang on the rack
+  locked.forEach((_, i) => stamp(ctx, KEY_HANG, lay.rackX + 1 + (i % 4) * 6, lay.rackY + 1, KPAL));
+  // shadow + bouncer
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(lay.bx + 5, GY - 1, 31, 2);
+  ctx.drawImage(dezCanvas(), lay.bx, lay.by);
+  // key: hanging from his hand, flying, or turning in the lock
+  if (screen === 'key') drawKey(ctx);
+}
+
+/* ---------- the key animation ---------- */
+function drawKey(g) {
+  const hx = lay.bx + 13, hy = lay.by + 46;
+  if (!keyAnim) { const sw = Math.round(Math.sin(f / 14)); stamp(g, KEY_HANG, hx + sw, hy, KPAL); return; }
+  const a = keyAnim; a.t++;
+  const tx = lay.lockX - 1, ty = lay.lockY - 2;
+  if (a.t <= 24) {                     // fly in an arc
+    const k = a.t / 24, e = 1 - (1 - k) ** 3;
+    const x = hx + (tx - 16 - hx) * e, y = hy + (ty - 3 - hy) * e - Math.sin(k * Math.PI) * 16;
+    stamp(g, KEY_SIDE, Math.round(x), Math.round(y), KPAL);
+  } else if (a.t <= 32) {              // slide in
+    const k = (a.t - 24) / 8; const x = Math.round(tx - 16 + k * 12);
+    g.save(); g.beginPath(); g.rect(0, 0, tx, H); g.clip(); stamp(g, KEY_SIDE, x, ty - 3, KPAL); g.restore();
+  } else {                             // head-on bow, turning
+    const turn = Math.min(3, Math.floor((a.t - 32) / 5));
+    const bows = [[[0,-3],[0,-2],[0,-1]], [[-1,-3],[0,-2],[1,-1]], [[-2,-2],[-1,-2],[0,-2],[1,-2]], [[-2,-2],[-1,-2],[0,-2],[1,-2]]][turn];
+    g.fillStyle = '#ffd45a'; bows.forEach(([x, y]) => g.fillRect(tx + x + 1, ty + y + 2, 1, 2));
+    if (a.t === 32 + 16) { bolt = 0; }
+    if (a.t > 48) bolt = Math.min(1, (a.t - 48) / 6);
+    if (a.t === 54) onLocked(a.site);
+    if (a.t > 54 && a.t < 66) { g.fillStyle = '#fff6cf'; const r = a.t - 54; [[r, 0], [-r, 0], [0, r], [0, -r]].forEach(([x, y]) => g.fillRect(tx + 1 + x, ty + 1 + y, 1, 1)); }
+    if (a.t > 90) { keyAnim = null; document.getElementById('tag').classList.remove('flying'); }
+  }
+}
+
+/* ---------- bouncer sprite cache ---------- */
+const cache = new Map();
+function dezCanvas() {
+  const typing = f - lastType < 60;
+  const st = { mood, u: REDUCED ? 0 : Math.floor(f / 24) % 2, blink: (f % 140) < 5 && mood !== 'nope', look: typing || screen === 'key' ? -1 : 0, f: Math.floor(f / 3) % 8, holdKey: screen === 'key' && !keyAnim };
+  const key = JSON.stringify(st);
+  if (!cache.has(key)) { const sp = sprite(40, 72); drawDez(sp, st); cache.set(key, bake(sp)); if (cache.size > 300) cache.clear(); }
+  return cache.get(key);
+}
+
+/* ---------- placing the HTML bits on the pixel grid ---------- */
+const $ = id => document.getElementById(id);
+const pos = (el, x, y, w, h) => { el.style.setProperty('--x', x); el.style.setProperty('--y', y); el.style.setProperty('--w', w); if (h) el.style.setProperty('--h', h); };
+function place() {
+  const { dx, dy, dw, dh, bx, by, rackX, rackY } = lay;
+  pos($('plate'), dx + 5, dy + 6, dw - 12);
+  pos($('note'), dx + 4, dy + 20, dw - 14, 26);
+  pos($('knock'), dx + 8, dy + 52, 22);
+  pos($('tag'), bx - 20, by + 58, 34);
+  pos($('rack'), rackX - 1, rackY + 13, 30);
+  const b = $('bubble'); b.style.left = (bx + 31) * S + 'px'; b.style.bottom = (H - (by + 14)) * S + 'px';
+  const over = (bx + 31) * S + b.offsetWidth - innerWidth + 12; if (over > 0) b.style.left = (bx + 31) * S - over + 'px';
+}
+
+/* ---------- talking + moods ---------- */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function speak(text) { $('say').textContent = text; const b = $('bubble'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); place(); }
+function setMood(m, text) {
+  mood = m; doorOpenTarget = m === 'yes' && screen === 'door' ? 1 : 0; if (m === 'yes' && screen === 'door') bolt = 0; else if (screen === 'door') bolt = 1;
+  $('doorUI').classList.toggle('opened', m === 'yes' && screen === 'door');
+  if (text) speak(text);
+  if (m === 'nope') { const n = $('note'); n.classList.remove('shake'); void n.offsetWidth; n.classList.add('shake'); }
+}
+function setScreen(s) {
+  screen = s; keyAnim = null; doorOpenTarget = 0; doorOpen = 0; bolt = 1; mood = 'idle';
+  $('doorUI').hidden = s !== 'door'; $('keyUI').hidden = s !== 'key';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.screen === s));
+  if (s === 'key') { $('hudStep').textContent = 'STEP 1 · SET UP'; $('hudText').textContent = 'write a site on his key tag, hit Enter. he locks it.'; speak('which site we locking up?'); setTimeout(() => $('lockSite').focus(), 50); }
+  else { $('hudStep').textContent = 'STEP 2 · LATER, WHEN YOU TRY TO GO THERE'; $('hudText').textContent = 'say where you\'re going and why. he decides.'; speak('where you think you\'re going?'); }
+}
+
+/* ---------- understanding site names ---------- */
+const KNOWN = { reddit: 'reddit.com', youtube: 'youtube.com', yt: 'youtube.com', discord: 'discord.com', insta: 'instagram.com', instagram: 'instagram.com', ig: 'instagram.com', tiktok: 'tiktok.com', tt: 'tiktok.com', twitter: 'x.com', x: 'x.com', netflix: 'netflix.com', twitch: 'twitch.tv', snap: 'snapchat.com', snapchat: 'snapchat.com', roblox: 'roblox.com', pinterest: 'pinterest.com', facebook: 'facebook.com', fb: 'facebook.com' };
+function toSite(v) { const raw = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\s+/g, '').replace(/\/.*$/, ''); return KNOWN[raw.replace(/\.(com|tv|net|org)$/, '')] || (raw.includes('.') ? raw : raw ? raw + '.com' : ''); }
+
+/* ---------- screen 1: lock a site ---------- */
+$('keyUI').onsubmit = e => {
+  e.preventDefault(); if (keyAnim) return;
+  const site = toSite($('lockSite').value);
+  if (!site) { speak('write a site on the tag first, chief.'); return; }
+  if (locked.includes(site)) { speak(`${site} is already locked. relax.`); return; }
+  $('tag').classList.add('flying'); keyAnim = { t: 0, site }; bolt = 0; speak('say less.');
+};
+function onLocked(site) {
+  locked.push(site); $('lockSite').value = '';
+  const s = document.createElement('span'); s.className = 'px'; s.textContent = site; $('rack').appendChild(s);
+  speak(pick([`${site}? locked. nobody gets in without a reason.`, `done. ${site} is behind me now.`, `${site} locked. good call ngl.`]));
+}
+
+/* ---------- screen 2: at the door ---------- */
+$('site').addEventListener('input', () => { lastType = f; const s = toSite($('site').value); $('found').textContent = s ? '→ ' + s : ''; });
+$('why').addEventListener('input', () => { lastType = f; });
+let breaksGiven = 0;
+$('doorUI').onsubmit = e => {
+  e.preventDefault();
+  const site = toSite($('site').value) || 'that site', text = $('why').value.trim(), low = text.toLowerCase();
+  if (!text) { setMood('sus', 'you gotta tell me why tho.'); return; }
+  setMood('sus', 'hmm…');
+  setTimeout(() => {
+    const mins = +(low.match(/(\d+)\s*(m|min|mins|minutes)\b/) || [])[1] || 0;
+    const isBreak = /break|rest|tired|chill|vibe|relax|brain|fried|5 min|10 min|quick/.test(low) || (mins && mins <= 15);
+    const isWork = /homework|hw|test|exam|study|class|teacher|project|assignment|essay|notes|research|tutorial|lecture|group/.test(low);
+    if (isWork && text.split(/\s+/).length >= 5) return setMood('yes', pick(['aight that\'s valid. 10 mins.', 'ok scholar, go. 10 mins.']));
+    if (isBreak) {
+      const chance = breaksGiven === 0 ? .8 : breaksGiven === 1 ? .45 : .15;
+      if (Math.random() < chance) { breaksGiven++; const m = Math.min(mins || 5, 15); return setMood('yes', pick([`fine. ${m} mins. i'm counting.`, `ok you earned it. ${m} min break.`, `${m} mins. don't make it weird.`])); }
+      return setMood('nope', pick(['you JUST had a break bro.', 'nah, you been on break all day.', 'break from what? 💀']));
+    }
+    setMood('nope', pick(['nah bro. HELL no.', 'wallahi that\'s the weakest excuse this week.', 'be so fr rn.', 'it\'s giving procrastination.', 'you thought? not on my watch.']));
+  }, 1100);
+};
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setScreen(b.dataset.screen));
+document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => setMood(b.dataset.mood, { idle: 'where you think you\'re going?', sus: 'hmm. say that slower.', nope: 'nah bro. HELL no.', yes: 'aight. 10 mins. go.' }[b.dataset.mood]));
+addEventListener('resize', layout);
+layout(); setScreen('door');
+setInterval(frameScene, 1000 / 30);
+document.fonts && document.fonts.ready.then(place);
+</script>
+</body>
+</html>

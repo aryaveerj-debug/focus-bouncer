@@ -34,3 +34,8 @@ chrome.webNavigation.onBeforeNavigate.addListener((details) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url) sendToBouncerIfBlocked(tabId, changeInfo.url);
 });
+
+// Clicking the extension's icon opens the key rack, where you lock and unlock sites.
+chrome.action.onClicked.addListener(() => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("bouncer.html?mode=keys") });
+});

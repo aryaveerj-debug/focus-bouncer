@@ -7,9 +7,9 @@ A Chrome extension that guards your most distracting sites. Try to open one and 
 1. Open Chrome and go to `chrome://extensions`
 2. Turn on **Developer mode** (top right)
 3. Click **Load unpacked** and pick this `focus-bouncer` folder
-4. Go to youtube.com and meet the bouncer
+4. Go to youtube.com and meet Dez, the bouncer
 
-Click the extension's icon (pin it from the puzzle-piece menu) to add or remove blocked sites.
+Click the extension's icon (pin it from the puzzle-piece menu) to open the **key rack**: write a site on the key tag and press Enter to lock it. Click a key twice to remove it.
 
 ## What's in here
 
@@ -17,11 +17,10 @@ Click the extension's icon (pin it from the puzzle-piece menu) to add or remove 
 |---|---|
 | `manifest.json` | The extension's ID card: its name and what it's allowed to do |
 | `background.js` | Watches where you browse and sends you to the bouncer |
-| `bouncer.html` / `bouncer.js` | The bouncer screen |
-| `judge.js` | The bouncer's brain: decides if your excuse is good enough |
-| `popup.html` / `popup.js` | The little window when you click the icon |
-| `sites.js` | Shared helpers for the block list and passes |
-| `styles.css` | Shared colours and styling |
+| `bouncer.html` / `bouncer.js` / `bouncer.css` | The pixel-art door and key rack (drawn in code, sounds made in code too) |
+| `judge.js` | The bouncer's brain: decides if your reason is good enough, and allows some breaks |
+| `sites.js` | Shared helpers: the block list, passes, and turning "Reddit" into reddit.com |
+| `design-preview/` | Earlier design rounds and screenshots |
 
 ## Coming next
 

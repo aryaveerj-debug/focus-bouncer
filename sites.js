@@ -39,6 +39,36 @@ export async function grantPass(site, minutes = PASS_MINUTES) {
   await chrome.storage.local.set({ passes });
 }
 
+// Nicknames people actually type, so "Reddit" or "yt" just works.
+const NICKNAMES = {
+  reddit: "reddit.com", youtube: "youtube.com", yt: "youtube.com", discord: "discord.com",
+  insta: "instagram.com", instagram: "instagram.com", ig: "instagram.com", tiktok: "tiktok.com", tt: "tiktok.com",
+  twitter: "x.com", x: "x.com", netflix: "netflix.com", twitch: "twitch.tv", snap: "snapchat.com", snapchat: "snapchat.com",
+  roblox: "roblox.com", pinterest: "pinterest.com", facebook: "facebook.com", fb: "facebook.com", spotify: "spotify.com",
+  amazon: "amazon.com", tumblr: "tumblr.com", hulu: "hulu.com", disney: "disneyplus.com", "disney+": "disneyplus.com",
+};
+
+// "Reddit" -> "reddit.com", "YT" -> "youtube.com", "https://www.TikTok.com/foryou" -> "tiktok.com".
+export function guessSite(input) {
+  const word = input.trim().toLowerCase().replace(/\s+/g, "");
+  if (!word) return null;
+  const bare = word.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+  const nickname = NICKNAMES[bare.replace(/\.(com|tv|net|org|gg)$/, "")];
+  if (nickname) return nickname;
+  return cleanSite(bare.includes(".") ? bare : bare + ".com");
+}
+
+// Breaks Dez has handed out today, so he gets stricter each time.
+export async function getHistory() {
+  const { history } = await chrome.storage.local.get("history");
+  const today = new Date().toDateString();
+  if (!history || history.day !== today) return { day: today, breaksToday: 0, lastReason: "" };
+  return history;
+}
+export async function saveHistory(history) {
+  await chrome.storage.local.set({ history });
+}
+
 // Turns whatever the user typed ("https://www.TikTok.com/foryou") into "tiktok.com".
 export function cleanSite(input) {
   let text = input.trim().toLowerCase();

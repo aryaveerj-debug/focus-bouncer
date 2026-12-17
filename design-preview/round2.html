@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Club: round 2 art directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- theme tokens (each "vibe" swaps these) ---------- */
+  body[data-theme="neon"] {
+    --card:#16102e; --card-2:#221a45; --ink:#fff4fb; --muted:#c9b8ef; --accent:#ff4fa3; --accent-ink:#1a0716;
+    --accent-2:#3df2ff; --field:#0c0820; --field-line:#4d3a8f; --shadow:rgba(5,2,20,.75); --bubble:#ffffff; --bubble-ink:#1a0f33; --tag:#ff4fa3;
+  }
+  body[data-theme="casino"] {
+    --card:#0f3d3e; --card-2:#145052; --ink:#fff8e6; --muted:#bfe3d6; --accent:#ffcf3a; --accent-ink:#3a1d00;
+    --accent-2:#ff5a6e; --field:#082829; --field-line:#2f8a7e; --shadow:rgba(2,18,18,.7); --bubble:#fff8e6; --bubble-ink:#2a1400; --tag:#e0284f;
+  }
+  body[data-theme="sunset"] {
+    --card:#2a1240; --card-2:#3a1a58; --ink:#fff1e6; --muted:#f2c4d8; --accent:#ffb03a; --accent-ink:#3a1400;
+    --accent-2:#7dffcf; --field:#1a0a2c; --field-line:#7a3c9e; --shadow:rgba(20,4,30,.7); --bubble:#fff6ec; --bubble-ink:#2a0f3a; --tag:#8a4fe0;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
+
+  #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; }
+
+  /* chunky pixel border: notched corners made from four hard shadows */
+  .px { box-shadow: 0 -4px 0 0 var(--b), 0 4px 0 0 var(--b), -4px 0 0 0 var(--b), 4px 0 0 0 var(--b); }
+
+  /* ---------- the door form ---------- */
+  .card-wrap { position: fixed; left: clamp(20px, 5vw, 80px); top: 50%; transform: translateY(-50%);
+               width: min(500px, 42vw); filter: drop-shadow(10px 10px 0 var(--shadow)); }
+  .card { --b: var(--field-line); background: var(--card); padding: 30px 32px 30px; }
+  .eyebrow { margin: 0 0 10px; font-size: 16px; font-weight: 600; letter-spacing: .18em; color: var(--accent-2); text-transform: uppercase; }
+  h1 { margin: 0 0 24px; font-size: clamp(38px, 3.6vw, 56px); line-height: 1; font-weight: 700; }
+  h1 em { font-style: normal; color: var(--accent); }
+
+  .field { display: block; margin-bottom: 18px; }
+  .field > span { display: block; font-size: 17px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .input { --b: var(--field-line); width: 100%; background: var(--field); color: var(--ink); border: none; outline: none;
+           font: 500 26px/1.2 "Pixelify Sans", system-ui, sans-serif; padding: 12px 14px; resize: none; }
+  .input::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+  .input:focus { --b: var(--accent); }
+  textarea.input { height: 104px; font-size: 22px; }
+
+  .site-row { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; min-height: 34px; }
+  .chip { --b: var(--field-line); background: var(--card-2); color: var(--ink); border: none; cursor: pointer;
+          font: 600 16px "Pixelify Sans", sans-serif; padding: 6px 10px; }
+  .chip:hover, .chip:focus-visible { --b: var(--accent-2); outline: none; }
+  .found { font-size: 18px; font-weight: 600; color: var(--accent-2); }
+
+  .actions { display: flex; gap: 16px; align-items: center; margin-top: 8px; }
+  .knock { --b: color-mix(in srgb, var(--accent) 55%, #000); flex: 1; border: none; cursor: pointer; background: var(--accent); color: var(--accent-ink);
+           font: 700 26px "Pixelify Sans", sans-serif; padding: 14px 18px; transition: transform .08s; }
+  .knock:hover { filter: brightness(1.08); }
+  .knock:active { transform: translateY(3px); }
+  .knock:focus-visible { outline: 4px solid var(--ink); outline-offset: 8px; }
+  .leave { background: none; border: none; color: var(--muted); font: 600 18px "Pixelify Sans", sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; padding: 10px 4px; }
+  .leave:hover, .leave:focus-visible { color: var(--ink); outline: none; }
+
+  /* ---------- speech bubble ---------- */
+  .bubble { --b: var(--bubble-ink); position: fixed; max-width: 330px; min-width: 190px; background: var(--bubble); color: var(--bubble-ink);
+            padding: 12px 16px 14px; font: 500 24px/1.15 "Pixelify Sans", sans-serif; filter: drop-shadow(6px 6px 0 rgba(0,0,0,.35));
+            transform-origin: 30% 100%; }
+  .bubble.pop { animation: pop .22s steps(3); }
+  @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .bubble .tag { display: inline-block; font: 700 14px "Pixelify Sans", sans-serif; letter-spacing: .14em; color: #fff; background: var(--tag); padding: 2px 8px; margin-bottom: 8px; }
+  .bubble::after { content: ""; position: absolute; left: var(--tail, 60px); bottom: -14px; width: 16px; height: 14px; background: var(--bubble-ink);
+                   clip-path: polygon(0 0, 100% 0, 25% 100%); }
+  .bubble::before { content: ""; position: absolute; left: calc(var(--tail, 60px) + 4px); bottom: -6px; width: 10px; height: 8px; background: var(--bubble);
+                    clip-path: polygon(0 0, 100% 0, 15% 100%); z-index: 1; }
+
+  /* ---------- neon sign ---------- */
+  .sign { position: fixed; transform: translateX(-50%); font: 700 34px "Pixelify Sans", sans-serif; letter-spacing: .06em; white-space: nowrap; pointer-events: none; }
+  body[data-theme="neon"] .sign { color: #ffe3f3; text-shadow: 0 0 4px #ff4fa3, 0 0 14px #ff4fa3, 0 0 30px #ff0080; animation: flicker 6s infinite steps(1); }
+  body[data-theme="casino"] .sign { color: #fff1b8; text-shadow: 0 3px 0 #a8561a, 0 0 18px #ffcf3a; }
+  body[data-theme="sunset"] .sign { color: #d9fff2; text-shadow: 0 0 4px #3dffc0, 0 0 14px #1fd6a0, 0 0 28px #00b386; animation: flicker 7s infinite steps(1); }
+  @keyframes flicker { 0%,100% {opacity:1} 31% {opacity:.4} 32% {opacity:1} 33.5% {opacity:.55} 34% {opacity:1} }
+
+  /* ---------- vibe picker ---------- */
+  .vibes { position: fixed; bottom: 14px; left: 16px; display: flex; gap: 12px; align-items: center;
+           background: rgba(0,0,0,.55); padding: 10px 14px; }
+  .vibes span { font: 600 16px "Pixelify Sans"; color: #fff; margin-right: 4px; }
+  .vibes button { --b: #555; background: #1b1b24; color: #fff; border: none; cursor: pointer; font: 600 17px "Pixelify Sans"; padding: 7px 12px; }
+  .vibes button[aria-pressed="true"] { --b: #fff; background: #fff; color: #111; }
+  .vibes button:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+  .moods { position: fixed; bottom: 14px; right: 16px; display: flex; gap: 8px; align-items: center; font: 500 15px "Pixelify Sans"; color: #fff; background: rgba(0,0,0,.5); padding: 6px 10px; }
+  .moods button { background: #2a2a36; color: #fff; border: none; cursor: pointer; font: 600 14px "Pixelify Sans"; padding: 5px 9px; }
+
+  .shake { animation: shake .4s steps(2); }
+  @keyframes shake { 25% { transform: translate(calc(-50% - 6px), -50%); } 50% { transform: translate(calc(-50% + 6px), -50%); } 75% { transform: translate(calc(-50% - 3px), -50%); } }
+  .card-wrap.shake { animation: shake2 .4s steps(2); }
+  @keyframes shake2 { 25% { transform: translate(-8px, -50%); } 50% { transform: translate(8px, -50%); } 75% { transform: translate(-4px, -50%); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sign, .bubble.pop, .card-wrap.shake { animation: none !important; }
+  }
+</style>
+</head>
+<body data-theme="neon">
+  <canvas id="scene" role="img" aria-label="Pixel art club entrance with the bouncer standing at the door"></canvas>
+
+  <div class="sign" id="sign">FOCUS CLUB</div>
+
+  <div class="card-wrap" id="cardWrap">
+    <form class="card px" id="form" autocomplete="off">
+      <p class="eyebrow" id="eyebrow">Door policy: no cap</p>
+      <h1>Who's trying to <em>get in?</em></h1>
+
+      <label class="field">
+        <span>Where to?</span>
+        <input class="input px" id="site" placeholder="reddit, youtube, discord…" spellcheck="false">
+      </label>
+      <div class="site-row" id="siteRow">
+        <button type="button" class="chip px">Reddit</button>
+        <button type="button" class="chip px">YouTube</button>
+        <button type="button" class="chip px">Discord</button>
+        <span class="found" id="found"></span>
+      </div>
+
+      <label class="field" style="margin-top:16px">
+        <span>Your excuse</span>
+        <textarea class="input px" id="why" placeholder="make it good. he's heard it all."></textarea>
+      </label>
+
+      <div class="actions">
+        <button class="knock px" type="submit">Knock knock</button>
+        <button class="leave" type="button">nah, back to work</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="bubble px" id="bubble" role="status" aria-live="polite"><span class="tag" id="tag">TINY</span><div id="say">you on the list?</div></div>
+
+  <nav class="vibes px" aria-label="Pick an art direction">
+    <span>Pick a vibe:</span>
+    <button data-theme="neon" aria-pressed="true">A · Neon Night</button>
+    <button data-theme="casino" aria-pressed="false">B · Lucky Casino</button>
+    <button data-theme="sunset" aria-pressed="false">C · Sunset Roof</button>
+  </nav>
+
+  <div class="moods">test moods:
+    <button data-mood="idle">chill</button><button data-mood="sus">sus</button><button data-mood="nope">nope</button><button data-mood="yes">let in</button>
+  </div>
+
+<script>
+/* =====================================================================
+   Tiny pixel "engine": shapes are filled pixel by pixel and shaded with
+   hue-shifted colour ramps (shadows lean purple, highlights lean warm),
+   then outlined with each part's own darkest colour (selective outline).
+   ===================================================================== */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L = (() => { const v = [-0.5, -0.65, 0.58]; const m = Math.hypot(...v); return v.map(a => a / m); })();
+
+const RAMP = {
+  skin:   ['#3a1a2e','#7c3b3f','#b0643f','#dd925e','#f6c08f'],
+  hair:   ['#0c0814','#1a1226','#2a1f3a','#3e3156','#5d4d80'],
+  bomber: ['#0b0a1c','#1b1838','#2c2858','#433e80','#6a64b0'],
+  hoodie: ['#4a0f3a','#a3215f','#e8417e','#ff7aa5','#ffc2d4'],
+  jeans:  ['#0b0f24','#1c2754','#2c3d7d','#4560a8','#7f9ad6'],
+  sneaker:['#2c2840','#8e8aa8','#dcdaea','#ffffff','#ffffff'],
+  visor:  ['#04202e','#0b6d8a','#1fc6e6','#8ef4ff','#ffffff'],
+  gold:   ['#4a200e','#a8561a','#e49a2a','#ffd45a','#fff4b8'],
+  fur:    ['#3a2c4a','#a094bc','#dcd4ec','#f8f5ff','#ffffff'],
+  furPink:['#5a1838','#d0628e','#f59ab8','#ffc6d8','#ffe6ee'],
+  tux:    ['#08070f','#16141f','#252233','#3a3650','#5c5878'],
+  shirt:  ['#4a4258','#bdb6cc','#f0ecf6','#ffffff','#ffffff'],
+  red:    ['#3a0a1a','#9c1638','#e0284f','#ff6a7f','#ffb3bd'],
+  shades: ['#050409','#0e0c18','#1b1830','#2f2b52','#bff4ff'],
+  slime:  ['#1e0c38','#4e2390','#7d45dd','#ab7fff','#e2d0ff'],
+  vest:   ['#3a1a02','#b5560a','#ff8a1a','#ffb85a','#ffe2b0'],
+  silver: ['#2a2a3a','#9aa0b8','#e8ecf8','#ffffff','#ffffff'],
+  eyeW:   ['#2a2340','#c8c2dc','#f4f2fa','#ffffff','#ffffff'],
+  iris:   ['#032a2a','#0a6b66','#17b3a3','#5ef0d4','#d4fff4'],
+};
+
+function sprite(w, h) { return { w, h, col: new Array(w*h).fill(null), out: new Array(w*h).fill(null) }; }
+
+// Fill a rounded shape (p=2 ellipse, bigger p = boxier) with lit, banded shading.
+function blob(S, o) {
+  const p = o.p || 2, k = o.depth || 1.1;
+  const x0 = Math.max(0, Math.floor(o.cx - o.rx - 1)), x1 = Math.min(S.w - 1, Math.ceil(o.cx + o.rx + 1));
+  const y0 = Math.max(0, Math.floor(o.cy - o.ry - 1)), y1 = Math.min(S.h - 1, Math.ceil(o.cy + o.ry + 1));
+  const inside = (x, y) => {
+    const nx = (x + .5 - o.cx) / o.rx, ny = (y + .5 - o.cy) / o.ry;
+    return Math.abs(nx) ** p + Math.abs(ny) ** p <= 1 && (!o.clip || o.clip(x, y));
+  };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!inside(x, y)) continue;
+    const nx = (x + .5 - o.cx) / o.rx, ny = (y + .5 - o.cy) / o.ry;
+    const d = Math.abs(nx) ** p + Math.abs(ny) ** p;
+    let gx = Math.sign(nx) * Math.abs(nx) ** (p - 1), gy = Math.sign(ny) * Math.abs(ny) ** (p - 1), gz = Math.sqrt(Math.max(0, 1 - d)) * k;
+    const m = Math.hypot(gx, gy, gz) || 1;
+    const lam = (gx * L[0] + gy * L[1] + gz * L[2]) / m;
+    let band = o.flat ?? (lam < 0.1 ? 1 : lam < 0.55 ? 2 : lam < 0.86 ? 3 : (o.hi === false ? 3 : 4));
+    if (o.edge && (!inside(x-1,y) || !inside(x+1,y) || !inside(x,y-1) || !inside(x,y+1))) band = 1;
+    const i = y * S.w + x; S.col[i] = o.ramp[band]; S.out[i] = o.ramp[0];
+  }
+}
+// Paint a plain rectangle of pixels (faces, details).
+function R(S, x, y, w, h, c, outline) {
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+    if (xx < 0 || yy < 0 || xx >= S.w || yy >= S.h) continue;
+    const i = yy * S.w + xx; S.col[i] = c; S.out[i] = outline || S.out[i] || '#140c1e';
+  }
+}
+// Turn the pixel buffer into a canvas, adding the selective outline.
+function bake(S) {
+  const c = document.createElement('canvas'); c.width = S.w; c.height = S.h;
+  const g = c.getContext('2d');
+  for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {
+    const i = y * S.w + x;
+    if (S.col[i]) { g.fillStyle = S.col[i]; g.fillRect(x, y, 1, 1); continue; }
+    const n = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].find(([a,b]) => a >= 0 && b >= 0 && a < S.w && b < S.h && S.col[b*S.w+a]);
+    if (n) { g.fillStyle = S.out[n[1]*S.w+n[0]] || '#140c1e'; g.fillRect(x, y, 1, 1); }
+  }
+  return c;
+}
+
+/* =====================================================================
+   The three bouncers. Each draws into a 96x112 sprite.
+   st = { mood: idle|sus|nope|yes, u: breathing 0/1, blink, look: -1/0/1, f: frame }
+   ===================================================================== */
+const DARK = '#2a0f22';
+
+// ---- A: TINY. Huge guy, big friendly face, visor pushed up, "lock in" padlock chain.
+function drawTiny(S, st) {
+  const { mood, u, blink, look, f } = st;
+  // feet + legs
+  for (const x of [35, 61]) { blob(S, { cx: x, cy: 106, rx: 12, ry: 5, ramp: RAMP.sneaker }); R(S, x - 10, 108, 20, 1, '#ff4fa3'); }
+  for (const x of [37, 59]) blob(S, { cx: x, cy: 94, rx: 10, ry: 12, p: 4, ramp: RAMP.jeans });
+  // body
+  blob(S, { cx: 48, cy: 70 + u, rx: 37, ry: 25, p: 3, ramp: RAMP.bomber });
+  blob(S, { cx: 48, cy: 63 + u, rx: 11, ry: 16, ramp: RAMP.hoodie, clip: (x, y) => y < 79 + u });
+  // padlock chain ("lock in")
+  for (let x = 39; x <= 57; x++) { const y = Math.round(55 + u + ((x - 48) / 9) ** 2 * 4); R(S, x, y, 1, 1, x % 2 ? RAMP.gold[3] : RAMP.gold[2]); }
+  R(S, 46, 59 + u, 5, 4, RAMP.gold[2]); R(S, 46, 59 + u, 5, 1, RAMP.gold[4]); R(S, 47, 57 + u, 3, 2, RAMP.gold[1]); R(S, 48, 58 + u, 1, 1, RAMP.hoodie[2]); R(S, 48, 61 + u, 1, 1, RAMP.gold[0]);
+  // arms
+  for (const x of [16, 80]) blob(S, { cx: x, cy: 70 + u, rx: 11, ry: 17, ramp: RAMP.bomber, edge: true });
+  if (mood === 'nope') {
+    blob(S, { cx: 48, cy: 82 + u, rx: 26, ry: 7, p: 4, ramp: RAMP.bomber, edge: true }); blob(S, { cx: 26, cy: 82 + u, rx: 6, ry: 5, ramp: RAMP.skin });
+    const w = Math.floor(f / 2) % 2;
+    blob(S, { cx: 84, cy: 56 + u, rx: 7, ry: 13, ramp: RAMP.bomber, edge: true });
+    blob(S, { cx: 84 + w, cy: 38 + u, rx: 9, ry: 10, p: 3, ramp: RAMP.skin }); R(S, 80 + w, 46 + u, 10, 1, RAMP.hoodie[2]);
+    for (const x of [80, 84, 88]) R(S, x + w, 29 + u, 1, 6, RAMP.skin[1]);
+  } else if (mood === 'yes') {
+    blob(S, { cx: 48, cy: 82 + u, rx: 26, ry: 7, p: 4, ramp: RAMP.bomber, edge: true }); blob(S, { cx: 26, cy: 82 + u, rx: 6, ry: 5, ramp: RAMP.skin });
+    blob(S, { cx: 85, cy: 56 + u, rx: 7, ry: 13, ramp: RAMP.bomber, edge: true });
+    blob(S, { cx: 85, cy: 41 + u, rx: 8, ry: 7, p: 3, ramp: RAMP.skin }); for (const y of [40, 43, 46]) R(S, 80, y + u, 10, 1, RAMP.skin[1]);
+    blob(S, { cx: 80, cy: 31 + u, rx: 3, ry: 6, ramp: RAMP.skin });
+  } else {
+    blob(S, { cx: 48, cy: 81 + u, rx: 31, ry: 8, p: 4, ramp: RAMP.bomber, edge: true });
+    blob(S, { cx: 23, cy: 81 + u, rx: 6, ry: 5.5, ramp: RAMP.skin }); blob(S, { cx: 73, cy: 79 + u, rx: 6, ry: 5.5, ramp: RAMP.skin });
+  }
+  // head
+  blob(S, { cx: 48, cy: 50 + u, rx: 10, ry: 5, ramp: RAMP.skin, flat: 1 });
+  for (const x of [26, 70]) blob(S, { cx: x, cy: 31 + u, rx: 4, ry: 5, ramp: RAMP.skin });
+  blob(S, { cx: 48, cy: 29 + u, rx: 22, ry: 21, ramp: RAMP.skin });
+  blob(S, { cx: 48, cy: 23 + u, rx: 22.5, ry: 16, ramp: RAMP.hair, clip: (x, y) => y < 17 + u });
+  R(S, 59, 10 + u, 1, 2, RAMP.skin[1]); R(S, 60, 12 + u, 1, 2, RAMP.skin[1]); R(S, 59, 14 + u, 1, 2, RAMP.skin[1]); // shaved lightning
+  // visor pushed up on forehead, with a sweeping glint
+  blob(S, { cx: 48, cy: 14 + u, rx: 21, ry: 4.5, p: 5, ramp: RAMP.visor });
+  const gl = f % 60; if (gl < 14) R(S, 29 + gl * 3, 12 + u, 2, 1, '#ffffff');
+  // earpiece
+  R(S, 70, 31 + u, 2, 3, '#dff4ff'); for (let y = 34; y < 48; y++) R(S, 71 + (y % 3 === 0 ? 1 : 0), y + u, 1, 1, '#9fb4d6');
+  // face
+  const ex = [37, 54], ey = 27 + u, lk = look;
+  for (const x of ex) {
+    if (blink || mood === 'yes') {
+      if (mood === 'yes') { R(S, x, ey + 2, 1, 1, DARK); R(S, x + 1, ey + 1, 3, 1, DARK); R(S, x + 4, ey + 2, 1, 1, DARK); }
+      else R(S, x, ey + 3, 5, 1, DARK);
+      continue;
+    }
+    const top = mood === 'nope' ? 2 : mood === 'sus' ? 1 : 0;
+    R(S, x + 1, ey + top, 3, 1, '#fff'); R(S, x, ey + 1 + top, 5, 4 - top, '#fff'); R(S, x + 1, ey + 5, 3, 1, '#fff');
+    const px = x + 2 + lk;   // pupil slides left/right to look at what you type
+    R(S, px, ey + 2, 2, 3, '#1a1226');
+    R(S, px, ey + 2, 1, 1, '#ffffff');
+  }
+  const brow = (x, y, w) => R(S, x, y, w, 2, RAMP.hair[1]);
+  if (mood === 'sus') { brow(36, 26 + u, 7); brow(53, 21 + u, 7); }
+  else if (mood === 'nope') { brow(35, 22 + u, 3); brow(38, 23 + u, 3); brow(41, 24 + u, 3); brow(58, 22 + u, 3); brow(55, 23 + u, 3); brow(52, 24 + u, 3); }
+  else if (mood === 'yes') { brow(36, 21 + u, 7); brow(53, 21 + u, 7); }
+  else { brow(36, 23 + u, 7); brow(53, 23 + u, 7); }
+  R(S, 47, 33 + u, 3, 1, RAMP.skin[3]); R(S, 46, 35 + u, 5, 1, RAMP.skin[1]);
+  const M = '#3a0f1f';
+  if (mood === 'nope') { R(S, 42, 39 + u, 12, 6, M); R(S, 43, 39 + u, 10, 1, '#fff'); R(S, 49, 39 + u, 2, 1, RAMP.gold[3]); R(S, 44, 42 + u, 8, 3, '#c2365a'); }
+  else if (mood === 'yes') { R(S, 41, 37 + u, 1, 1, M); R(S, 54, 37 + u, 1, 1, M); R(S, 42, 38 + u, 12, 4, M); R(S, 42, 38 + u, 12, 2, '#fff'); R(S, 46, 38 + u, 2, 2, RAMP.gold[3]); R(S, 33, 35 + u, 4, 1, '#ff7a9a'); R(S, 59, 35 + u, 4, 1, '#ff7a9a'); }
+  else if (mood === 'sus') { R(S, 45, 41 + u, 6, 1, M); R(S, 51, 40 + u, 2, 1, M); }
+  else { R(S, 43, 40 + u, 9, 1, M); R(S, 52, 39 + u, 1, 1, M); R(S, 47, 41 + u, 2, 1, RAMP.gold[3]); }
+}
+
+// ---- B: BUNS. A ripped bunny in a tux. One ear flopped, round shades.
+function drawBuns(S, st) {
+  const { mood, u, look, f } = st;
+  // ears (behind head)
+  const twitch = mood === 'sus' && Math.floor(f / 3) % 2 ? 1 : 0;
+  if (mood === 'nope') {
+    blob(S, { cx: 34, cy: 22 + u, rx: 5, ry: 11, ramp: RAMP.fur }); blob(S, { cx: 62, cy: 22 + u, rx: 5, ry: 11, ramp: RAMP.fur });
+  } else {
+    blob(S, { cx: 38 - twitch, cy: 14 + u, rx: 6, ry: 16, ramp: RAMP.fur }); blob(S, { cx: 38 - twitch, cy: 15 + u, rx: 2.5, ry: 11, ramp: RAMP.furPink, flat: 2 });
+    if (mood === 'yes') { blob(S, { cx: 58, cy: 14 + u, rx: 6, ry: 16, ramp: RAMP.fur }); blob(S, { cx: 58, cy: 15 + u, rx: 2.5, ry: 11, ramp: RAMP.furPink, flat: 2 }); }
+    else { blob(S, { cx: 60, cy: 22 + u, rx: 6, ry: 9, ramp: RAMP.fur }); blob(S, { cx: 71, cy: 15 + u, rx: 11, ry: 5, ramp: RAMP.fur }); blob(S, { cx: 72, cy: 15 + u, rx: 7, ry: 2, ramp: RAMP.furPink, flat: 2 }); }
+  }
+  // feet, legs, body
+  for (const x of [33, 63]) blob(S, { cx: x, cy: 106, rx: 14, ry: 5, ramp: RAMP.fur });
+  for (const x of [38, 58]) blob(S, { cx: x, cy: 95, rx: 10, ry: 10, p: 4, ramp: RAMP.tux });
+  blob(S, { cx: 48, cy: 74 + u, rx: 35, ry: 24, p: 3, ramp: RAMP.tux });
+  blob(S, { cx: 48, cy: 70 + u, rx: 10, ry: 18, ramp: RAMP.shirt, clip: (x, y) => y > 53 + u });
+  for (const y of [64, 70, 76]) R(S, 48, y + u, 1, 1, RAMP.gold[3]);
+  R(S, 25, 64 + u, 6, 3, RAMP.gold[2]); R(S, 25, 64 + u, 6, 1, RAMP.gold[4]);
+  // bow tie
+  R(S, 41, 54 + u, 5, 5, RAMP.red[2]); R(S, 51, 54 + u, 5, 5, RAMP.red[2]); R(S, 46, 55 + u, 5, 3, RAMP.red[1]); R(S, 41, 54 + u, 2, 1, RAMP.red[3]); R(S, 51, 54 + u, 2, 1, RAMP.red[3]);
+  // arms
+  for (const x of [16, 80]) blob(S, { cx: x, cy: 72 + u, rx: 11, ry: 16, ramp: RAMP.tux, edge: true });
+  if (mood === 'yes' || mood === 'nope') {
+    blob(S, { cx: 48, cy: 84 + u, rx: 26, ry: 7, p: 4, ramp: RAMP.tux, edge: true }); blob(S, { cx: 26, cy: 84 + u, rx: 6, ry: 5, ramp: RAMP.fur });
+    blob(S, { cx: 84, cy: 58 + u, rx: 7, ry: 12, ramp: RAMP.tux, edge: true });
+    if (mood === 'yes') { blob(S, { cx: 85, cy: 43 + u, rx: 8, ry: 7, p: 3, ramp: RAMP.fur }); blob(S, { cx: 80, cy: 33 + u, rx: 3, ry: 6, ramp: RAMP.fur }); }
+    else { const w = Math.floor(f / 2) % 2; blob(S, { cx: 84 + w, cy: 41 + u, rx: 9, ry: 10, p: 3, ramp: RAMP.fur }); R(S, 80 + w, 35 + u, 8, 3, RAMP.furPink[2]); }
+  } else {
+    blob(S, { cx: 48, cy: 83 + u, rx: 31, ry: 8, p: 4, ramp: RAMP.tux, edge: true });
+    blob(S, { cx: 23, cy: 83 + u, rx: 6, ry: 5.5, ramp: RAMP.fur }); blob(S, { cx: 73, cy: 81 + u, rx: 6, ry: 5.5, ramp: RAMP.fur });
+  }
+  // head
+  blob(S, { cx: 48, cy: 40 + u, rx: 21, ry: 18, ramp: RAMP.fur });
+  blob(S, { cx: 30, cy: 47 + u, rx: 6, ry: 5, ramp: RAMP.fur }); blob(S, { cx: 66, cy: 47 + u, rx: 6, ry: 5, ramp: RAMP.fur });
+  blob(S, { cx: 48, cy: 48 + u, rx: 9, ry: 5, ramp: RAMP.fur, flat: 3 });
+  // round shades + brows
+  for (const x of [40, 56]) blob(S, { cx: x, cy: 38 + u, rx: 6.5, ry: 6, ramp: RAMP.shades, hi: true });
+  R(S, 46, 37 + u, 4, 1, RAMP.shades[0]);
+  const gl = f % 70; if (gl < 10) { R(S, 35 + gl, 35 + u, 1, 2, '#ffffff'); R(S, 51 + gl, 35 + u, 1, 2, '#ffffff'); } else { R(S, 37, 35 + u, 2, 1, RAMP.shades[3]); R(S, 53, 35 + u, 2, 1, RAMP.shades[3]); }
+  const BR = '#6e6488';
+  if (mood === 'sus') { R(S, 35, 31 + u, 9, 2, BR); R(S, 52, 27 + u, 9, 2, BR); }
+  else if (mood === 'nope') { R(S, 35, 28 + u, 3, 2, BR); R(S, 38, 29 + u, 3, 2, BR); R(S, 41, 30 + u, 3, 2, BR); R(S, 58, 28 + u, 3, 2, BR); R(S, 55, 29 + u, 3, 2, BR); R(S, 52, 30 + u, 3, 2, BR); }
+  else if (mood === 'yes') { R(S, 35, 27 + u, 9, 2, BR); R(S, 52, 27 + u, 9, 2, BR); }
+  else { R(S, 35, 29 + u, 9, 2, BR); R(S, 52, 29 + u, 9, 2, BR); }
+  // nose + mouth + buck teeth
+  R(S, 46, 45 + u, 4, 2, RAMP.furPink[2]); R(S, 47, 47 + u, 2, 1, RAMP.furPink[1]); R(S, 46, 45 + u, 1, 1, RAMP.furPink[4]);
+  const M = '#3a0f1f';
+  if (mood === 'nope') { R(S, 43, 49 + u, 10, 5, M); R(S, 46, 49 + u, 4, 2, '#fff'); }
+  else if (mood === 'yes') { R(S, 42, 49 + u, 1, 1, M); R(S, 53, 49 + u, 1, 1, M); R(S, 43, 50 + u, 10, 2, M); R(S, 46, 50 + u, 4, 3, '#fff'); R(S, 48, 50 + u, 1, 3, RAMP.shirt[1]); R(S, 33, 44 + u, 4, 1, '#ff9ab8'); R(S, 59, 44 + u, 4, 1, '#ff9ab8'); }
+  else if (mood === 'sus') { R(S, 45, 50 + u, 6, 1, M); R(S, 51, 49 + u, 1, 1, M); R(S, 46, 51 + u, 3, 2, '#fff'); }
+  else { R(S, 44, 49 + u, 1, 1, M); R(S, 45, 50 + u, 2, 1, M); R(S, 47, 49 + u, 2, 1, M); R(S, 49, 50 + u, 2, 1, M); R(S, 51, 49 + u, 1, 1, M); R(S, 46, 51 + u, 4, 3, '#fff'); R(S, 48, 51 + u, 1, 3, RAMP.shirt[1]); }
+  // earpiece
+  R(S, 27, 40 + u, 2, 3, '#dff4ff'); for (let y = 43; y < 56; y++) R(S, 26 + (y % 3 === 0 ? 1 : 0), y + u, 1, 1, '#9fb4d6');
+}
+
+// ---- C: GOOB. A big friendly slime in a hi-vis vest, one giant eye, tiny shades.
+function drawGoob(S, st) {
+  const { mood, u, blink, look, f } = st;
+  const sq = u;              // squash & stretch while breathing
+  const body = { cx: 48, cy: 72 + sq, rx: 38 + sq, ry: 36 - sq, p: 2.3, clip: (x, y) => y <= 108 };
+  blob(S, { ...body, ramp: RAMP.slime });
+  for (const [x, r] of [[18, 4], [79, 3]]) blob(S, { cx: x, cy: 106, rx: r, ry: r, ramp: RAMP.slime });
+  blob(S, { ...body, ramp: RAMP.vest, clip: (x, y) => y >= 84 + sq && y <= 108 });
+  blob(S, { ...body, ramp: RAMP.silver, flat: 2, clip: (x, y) => y >= 93 + sq && y <= 94 + sq });
+  // shine spots
+  blob(S, { cx: 25, cy: 56 + sq, rx: 3.5, ry: 6, ramp: RAMP.slime, flat: 4 }); R(S, 30, 47 + sq, 2, 2, RAMP.slime[4]);
+  // little arms
+  if (mood === 'nope' || mood === 'yes') {
+    blob(S, { cx: 30, cy: 89 + sq, rx: 9, ry: 5, ramp: RAMP.slime, edge: true });
+    const w = mood === 'nope' ? Math.floor(f / 2) % 2 : 0;
+    blob(S, { cx: 86 + w, cy: 60 + sq, rx: 6, ry: 12, ramp: RAMP.slime, edge: true });
+    if (mood === 'yes') blob(S, { cx: 82, cy: 46 + sq, rx: 3, ry: 5, ramp: RAMP.slime });
+  } else {
+    blob(S, { cx: 38, cy: 89 + sq, rx: 13, ry: 5, ramp: RAMP.slime, edge: true }); blob(S, { cx: 58, cy: 87 + sq, rx: 13, ry: 5, ramp: RAMP.slime, edge: true });
+  }
+  // tiny shades on top of the head
+  R(S, 37, 34 + sq, 9, 4, '#0b0a12'); R(S, 50, 34 + sq, 9, 4, '#0b0a12'); R(S, 46, 35 + sq, 4, 1, '#0b0a12'); R(S, 38, 35 + sq, 2, 1, '#bff4ff'); R(S, 51, 35 + sq, 2, 1, '#bff4ff');
+  // the eye
+  const ey = 57 + sq;
+  if (blink || mood === 'yes') {
+    if (mood === 'yes') { for (let i = 0; i < 16; i++) { const x = 40 + i; const y = Math.round(ey + 2 - Math.sin(i / 15 * Math.PI) * 5); R(S, x, y, 1, 2, '#1a0830'); } }
+    else R(S, 36, ey, 25, 2, '#1a0830');
+  } else {
+    blob(S, { cx: 48, cy: ey, rx: 14, ry: 13, ramp: RAMP.eyeW });
+    blob(S, { cx: 48 + look * 4, cy: ey + 1, rx: 7, ry: 7, ramp: RAMP.iris });
+    blob(S, { cx: 48 + look * 4, cy: ey + 1, rx: 3.5, ry: 3.5, ramp: ['#0a0614','#0a0614','#0a0614','#0a0614','#0a0614'], flat: 2 });
+    R(S, 45 + look * 4, ey - 3, 2, 2, '#ffffff');
+    if (mood === 'nope') { blob(S, { cx: 48, cy: ey, rx: 15, ry: 14, ramp: RAMP.slime, clip: (x, y) => y < ey - 4 + Math.abs(x - 48) / 3 }); }
+    if (mood === 'sus') { blob(S, { cx: 48, cy: ey, rx: 15, ry: 14, ramp: RAMP.slime, clip: (x, y) => y < ey - 5 || y > ey + 6 }); }
+  }
+  // mouth with a gold tooth
+  const my = 76 + sq, M = '#1a0830';
+  if (mood === 'nope') { R(S, 38, my - 1, 20, 6, M); for (let x = 39; x < 57; x += 3) R(S, x, my - 1, 2, 2, '#fff'); R(S, 48, my - 1, 2, 2, RAMP.gold[3]); }
+  else if (mood === 'yes') { R(S, 37, my - 2, 1, 1, M); R(S, 58, my - 2, 1, 1, M); R(S, 38, my - 1, 20, 4, M); R(S, 39, my - 1, 18, 2, '#fff'); R(S, 49, my - 1, 2, 2, RAMP.gold[3]); R(S, 27, my - 6, 5, 2, '#ff8ac0'); R(S, 64, my - 6, 5, 2, '#ff8ac0'); }
+  else if (mood === 'sus') { for (let i = 0; i < 14; i++) R(S, 41 + i, my + (i % 4 < 2 ? 0 : 1), 1, 1, M); }
+  else { R(S, 38, my - 2, 1, 1, M); R(S, 39, my - 1, 2, 1, M); R(S, 41, my, 15, 2, M); R(S, 56, my - 1, 2, 1, M); R(S, 58, my - 2, 1, 1, M); R(S, 49, my, 3, 2, RAMP.gold[3]); R(S, 49, my, 1, 1, RAMP.gold[4]); }
+}
+
+/* =====================================================================
+   Themes: palette, character, background painter, particles, lines.
+   ===================================================================== */
+const THEMES = {
+  neon:   { name: 'TINY', draw: drawTiny, eyebrow: 'Door policy: no cap' },
+  casino: { name: 'BUNS', draw: drawBuns, eyebrow: 'House rules: the house wins' },
+  sunset: { name: 'GOOB', draw: drawGoob, eyebrow: 'Rooftop list: invite only' },
+};
+const LINES = {
+  idle: ['you on the list?', 'name. place. excuse. go.', 'i got all night, chief.'],
+  typing: ['mhm… keep going', 'i\'m reading this btw', 'this better be good'],
+  sus: ['hold up. say that slower.', 'that sounds made up ngl', 'hmm. sus.'],
+  nope: ['nah bro. HELL no.', 'wallahi that\'s the weakest excuse this week', 'be so fr rn', 'you thought? not on my watch.', 'it\'s giving procrastination.'],
+  yes: ['aight that\'s valid. 10 mins. go.', 'ok ok you\'re good. don\'t make me regret it.'],
+};
+
+let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const lerpHex = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+
+// Banded sky with dithered seams (the classic, but in fresh colours).
+function sky(g, W, top, bottom, stops) {
+  const n = stops.length - 1;
+  for (let y = top; y < bottom; y++) {
+    const t = (y - top) / (bottom - top) * n, i = Math.min(n - 1, Math.floor(t)), fr = t - i;
+    for (let x = 0; x < W; x++) {
+      const dither = fr > .5 ? ((x + y) % 2 === 0 || fr > .8) : fr > .35 && (x % 2 === 0 && y % 2 === 0);
+      g.fillStyle = stops[dither ? i + 1 : i]; g.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+let W, H, S, GY, layout = {}, staticBg, particles = [], windows = [];
+
+function buildScene(theme) {
+  staticBg = document.createElement('canvas'); staticBg.width = W; staticBg.height = H;
+  const g = staticBg.getContext('2d'); const F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  seed = 3; particles = []; windows = [];
+  const doorX = Math.round(W * 0.6), doorW = 46, doorH = 74, doorY = GY - doorH;
+  const charX = Math.round(W * 0.8) - 48;
+  layout = { doorX, doorW, doorH, doorY, charX, charY: GY - 112 };
+
+  if (theme === 'neon') {
+    sky(g, W, 0, GY, ['#0b0826', '#160d3a', '#2a1052', '#4a1466', '#7a1a6e', '#b52a6e']);
+    // far city
+    for (let x = 0; x < W;) { const w = 10 + Math.floor(rnd() * 16), h = 30 + Math.floor(rnd() * 60); F(x, GY - h, w, h, '#120b2e');
+      for (let wy = GY - h + 4; wy < GY - 6; wy += 5) for (let wx = x + 2; wx < x + w - 2; wx += 4) if (rnd() < .3) windows.push([wx, wy, rnd() < .6 ? '#ffd47a' : '#7ef0ff', rnd() * 100 | 0]);
+      x += w + 1; }
+    // club wall (city windows behind it stay hidden)
+    const wallX = Math.round(W * 0.46);
+    windows = windows.filter(([wx, wy]) => wx < wallX - 2 || wy < GY - 120);
+    F(wallX, GY - 120, W - wallX, 120, '#1e1640'); F(wallX, GY - 120, W - wallX, 2, '#3b2d78');
+    for (let x = wallX + 8; x < W; x += 16) F(x, GY - 118, 1, 118, '#191236');
+    // door: neon frame
+    F(doorX - doorW / 2 - 4, doorY - 4, doorW + 8, doorH + 4, '#2a0f3a');
+    F(doorX - doorW / 2, doorY, doorW, doorH, '#0d0820');
+    for (let y = doorY + 6; y < GY; y += 2) F(doorX - 1, y, 2, 1, '#ff4fa3');
+    layout.neonFrame = true;
+    // ground: wet pavement with reflections
+    F(0, GY, W, H - GY, '#120d28'); F(0, GY, W, 1, '#3b2d78');
+    for (let x = 0; x < W; x += 3) if (rnd() < .5) F(x, GY + 2 + Math.floor(rnd() * (H - GY - 3)), 2 + Math.floor(rnd() * 5), 1, '#1d1640');
+    for (let y = GY + 2; y < H; y += 2) { F(doorX - doorW / 2, y, doorW, 1, 'rgba(255,79,163,.14)'); }
+    // rope
+    ropes(F, doorX - doorW / 2 - 40, doorX - doorW / 2 - 8, '#ff4fa3', '#9a1660', '#c0c4d8');
+    for (let i = 0; i < 70; i++) particles.push({ k: 'rain', x: rnd() * W, y: rnd() * H, v: 3 + rnd() * 2 });
+  }
+
+  if (theme === 'casino') {
+    // teal wall with diamond pattern, red velvet lower wall
+    F(0, 0, W, GY, '#0f4f55');
+    for (let y = 0; y < GY - 30; y++) for (let x = 0; x < W; x++) if ((x + y) % 14 === 0 || (x - y + 1400) % 14 === 0) F(x, y, 1, 1, '#13636a');
+    F(0, GY - 30, W, 30, '#7a1430'); F(0, GY - 31, W, 2, '#ffcf3a'); F(0, GY - 29, W, 1, '#a8561a');
+    for (let x = 6; x < W; x += 14) F(x, GY - 26, 1, 22, '#5e0f25');
+    // arched gold door
+    const l = doorX - doorW / 2, r = doorX + doorW / 2;
+    for (let y = doorY - 18; y < GY; y++) for (let x = l - 5; x < r + 5; x++) {
+      const dy = y - doorY, inArch = dy >= 0 || ((x - doorX) ** 2) / ((doorW / 2 + 5) ** 2) + (dy ** 2) / (18 ** 2) <= 1;
+      const inIn = dy >= 0 ? (x >= l && x < r) : ((x - doorX) ** 2) / ((doorW / 2) ** 2) + (dy ** 2) / (14 ** 2) <= 1;
+      if (inIn) F(x, y, 1, 1, y > GY - 30 ? '#ffd88a' : '#ffbf4a'); else if (inArch) F(x, y, 1, 1, (x + y) % 5 === 0 ? '#ffe9a0' : '#e49a2a');
+    }
+    for (let i = 0; i < 6; i++) F(doorX - 14 + i * 5, doorY + 30, 3, 3, i % 2 ? '#e0284f' : '#ffffff'); // chips stack inside
+    F(doorX - 16, doorY + 40, 32, 8, '#0f6b4a'); F(doorX - 16, doorY + 40, 32, 1, '#2ea56e');
+    layout.archBulbs = true;
+    // floor: red carpet with gold pattern
+    F(0, GY, W, H - GY, '#4a0c1f'); F(0, GY, W, 1, '#ffcf3a');
+    for (let y = GY + 3; y < H; y += 4) for (let x = (y % 8 ? 0 : 4); x < W; x += 8) F(x, y, 1, 1, '#a8561a');
+    ropes(F, doorX - doorW / 2 - 40, doorX - doorW / 2 - 10, '#e0284f', '#7a0a26', '#ffcf3a');
+    for (let i = 0; i < 18; i++) particles.push({ k: rnd() < .55 ? 'chip' : 'suit', s: rnd() * 4 | 0, x: rnd() * W, y: rnd() * H, v: .15 + rnd() * .3, ph: rnd() * 6 });
+    for (let i = 0; i < 24; i++) particles.push({ k: 'spark', x: rnd() * W, y: rnd() * GY, ph: rnd() * 40 | 0 });
+  }
+
+  if (theme === 'sunset') {
+    sky(g, W, 0, GY - 26, ['#2b1055', '#4a1668', '#7a1f6e', '#b8306c', '#e8456b', '#ff7a5e', '#ffb45e']);
+    // synth sun with stripes
+    const sx = Math.round(W * 0.8), sy = GY - 26, sr = 62;   // the sun sits right behind the bouncer like a halo
+    for (let y = sy - sr; y < sy; y++) for (let x = sx - sr; x < sx + sr; x++) {
+      if ((x - sx) ** 2 + (y - sy) ** 2 > sr * sr) continue;
+      const k = (sy - y) / sr; if (y > sy - 22 && (sy - y) % 5 < (1 + (22 - (sy - y)) / 7)) continue;
+      F(x, y, 1, 1, lerpHex('#ff4f8b', '#ffe37a', k));
+    }
+    // sea
+    for (let y = GY - 26; y < GY; y++) F(0, y, W, 1, lerpHex('#4a1668', '#2a0f40', (y - GY + 26) / 26));
+    for (let i = 0; i < 40; i++) F(sx - 40 + rnd() * 80, GY - 24 + rnd() * 22, 3 + rnd() * 6, 1, '#ff9e6e');
+    // rooftop floor + railing
+    F(0, GY, W, H - GY, '#2a1640'); F(0, GY, W, 1, '#6a3a8e');
+    for (let x = 0; x < W; x += 12) F(x, GY + 1, 1, H - GY, '#22113a');
+    F(0, GY - 10, W, 1, '#1a0a2c'); for (let x = 0; x < W; x += 8) F(x, GY - 10, 1, 10, '#1a0a2c');
+    // neon arch door (teal) in a little rooftop booth
+    const l = doorX - doorW / 2 - 8; F(l, doorY - 20, doorW + 16, doorH + 20, '#1c0c30'); F(l, doorY - 20, doorW + 16, 2, '#3a1a58');
+    F(doorX - doorW / 2, doorY, doorW, doorH, '#0e0620');
+    layout.tealFrame = true;
+    layout.palms = [Math.round(W * 0.06), Math.round(W * 0.3), Math.round(W * 0.95)];
+    ropes(F, doorX - doorW / 2 - 40, doorX - doorW / 2 - 10, '#3dffc0', '#0a7a5c', '#f2c4d8');
+    for (let i = 0; i < 26; i++) particles.push({ k: 'fly', x: rnd() * W, y: GY - rnd() * 90, ph: rnd() * 6 });
+  }
+}
+
+function ropes(F, x0, x1, c, cd, post) {
+  for (const px of [x0, x1]) { F(px - 2, GY - 26, 5, 3, post); F(px - 1, GY - 23, 3, 22, post); F(px - 3, GY - 2, 7, 2, post); F(px - 1, GY - 23, 1, 22, 'rgba(255,255,255,.4)'); }
+  for (let x = x0 + 1; x < x1; x++) { const t = (x - x0) / (x1 - x0); const y = Math.round(GY - 24 + Math.sin(t * Math.PI) * 8); F(x, y, 1, 2, c); F(x, y + 2, 1, 1, cd); }
+}
+
+function drawDynamic(g, theme, f) {
+  const F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const { doorX, doorW, doorH, doorY } = layout;
+  const still = REDUCED;
+  if (theme === 'neon') {
+    for (const [x, y, c, ph] of windows) if (((f + ph) % 90) > 6) F(x, y, 2, 2, c);
+    // searchlights
+    if (!still) for (const [base, sp] of [[W * 0.2, 0.013], [W * 0.75, -0.011]]) {
+      const a = Math.sin(f * sp * 3) * 0.5; g.fillStyle = 'rgba(160,220,255,.06)'; g.beginPath(); g.moveTo(base, GY);
+      g.lineTo(base + Math.sin(a - .08) * 260, GY - Math.cos(a - .08) * 260); g.lineTo(base + Math.sin(a + .08) * 260, GY - Math.cos(a + .08) * 260); g.fill();
+    }
+    // pink neon door frame (pulsing glow)
+    const glow = .25 + .15 * Math.sin(f / 5);
+    g.fillStyle = `rgba(255,79,163,${glow})`; g.fillRect(doorX - doorW / 2 - 5, doorY - 5, doorW + 10, 3); g.fillRect(doorX - doorW / 2 - 5, doorY - 5, 3, doorH + 5); g.fillRect(doorX + doorW / 2 + 2, doorY - 5, 3, doorH + 5);
+    F(doorX - doorW / 2 - 4, doorY - 4, doorW + 8, 1, '#ff8cc4'); F(doorX - doorW / 2 - 4, doorY - 4, 1, doorH + 4, '#ff8cc4'); F(doorX + doorW / 2 + 3, doorY - 4, 1, doorH + 4, '#ff8cc4');
+    // queue of people scrolling their phones
+    for (let i = 0; i < 3; i++) {
+      const qx = doorX - doorW / 2 - 70 + i * 13, bob = Math.floor((f + i * 5) / 8) % 2;
+      F(qx, GY - 26 + bob, 9, 26 - bob, '#0a0618'); F(qx + 2, GY - 33 + bob, 6, 7, '#0a0618'); F(qx + 6, GY - 22 + bob, 2, 3, '#7ef0ff');
+    }
+    if (!still) for (const p of particles) { p.y += p.v; p.x -= p.v * .3; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } F(p.x, p.y, 1, 3, 'rgba(170,200,255,.35)'); }
+  }
+  if (theme === 'casino') {
+    // chasing bulbs around the arch
+    const l = doorX - doorW / 2 - 7, r = doorX + doorW / 2 + 6; let i = 0;
+    for (let y = GY - 4; y > doorY; y -= 5, i++) { const on = (i + Math.floor(f / 2)) % 3 === 0; F(l, y, 2, 2, on ? '#fff6cf' : '#8a5a20'); F(r, y, 2, 2, on ? '#fff6cf' : '#8a5a20'); }
+    for (let a = 0; a <= 1; a += 0.1, i++) { const ang = Math.PI * (1 - a); const x = doorX + Math.cos(ang) * (doorW / 2 + 7), y = doorY - Math.sin(ang) * 20; F(x, y, 2, 2, (i + Math.floor(f / 2)) % 3 === 0 ? '#fff6cf' : '#8a5a20'); }
+    // spotlight on the bouncer
+    g.fillStyle = 'rgba(255,240,190,.08)'; g.beginPath(); g.moveTo(layout.charX + 40, 0); g.lineTo(layout.charX + 56, 0); g.lineTo(layout.charX + 100, GY + 4); g.lineTo(layout.charX - 4, GY + 4); g.fill();
+    for (const p of particles) {
+      if (p.k === 'spark') { const k = (f + p.ph) % 40; if (k < 4) { F(p.x, p.y, 1, 1, '#fff6cf'); if (k === 1 || k === 2) { F(p.x - 1, p.y, 3, 1, '#ffe08a'); F(p.x, p.y - 1, 1, 3, '#ffe08a'); } } continue; }
+      if (!still) { p.y -= p.v; p.x += Math.sin(f / 20 + p.ph) * .2; if (p.y < -8) { p.y = H + 4; p.x = Math.random() * W; } }
+      if (p.k === 'chip') { const c = ['#e0284f', '#1f6fd6', '#111', '#1f9e5a'][p.s]; F(p.x - 2, p.y - 1, 5, 3, c); F(p.x - 1, p.y - 2, 3, 5, c); F(p.x, p.y - 1, 1, 1, '#fff'); F(p.x, p.y + 1, 1, 1, '#fff'); F(p.x - 2, p.y, 1, 1, '#fff'); F(p.x + 2, p.y, 1, 1, '#fff'); }
+      else { const c = p.s % 2 ? '#ff5a6e' : '#fff8e6'; F(p.x - 1, p.y - 2, 3, 3, c); F(p.x - 2, p.y - 1, 5, 2, c); F(p.x, p.y + 1, 1, 2, c); }
+    }
+  }
+  if (theme === 'sunset') {
+    // palms swaying
+    for (const px of layout.palms) {
+      const sway = still ? 0 : Math.sin(f / 18 + px) * 2;
+      for (let y = 0; y < 80; y++) { const x = px + Math.sin(y / 30) * 6 + sway * (1 - y / 80); F(x, GY - y, 3, 1, '#1a0b2e'); }
+      const tx = px + Math.sin(80 / 30) * 6 + 0, ty = GY - 80;
+      for (const [dx, dy] of [[-1, -.3], [1, -.3], [-1, .4], [1, .4], [.3, -1], [-.4, 1]]) for (let i = 0; i < 22; i++) {
+        F(tx + dx * i + sway, ty + dy * i + (i * i) / 30, 2, 1 + (i < 14 ? 1 : 0), '#1a0b2e');
+      }
+    }
+    // string lights
+    for (let x = 0; x < W; x += 2) { const y = 8 + Math.round(Math.sin((x / W) * Math.PI * 3) ** 2 * 10); F(x, y, 1, 1, '#1a0a2c'); if (x % 12 === 0) F(x - 1, y + 1, 3, 3, ((x / 12) + Math.floor(f / 4)) % 2 ? '#ffd36e' : '#ff8ac0'); }
+    // teal neon door frame
+    const glow = .25 + .15 * Math.sin(f / 6);
+    g.fillStyle = `rgba(61,255,192,${glow})`; g.fillRect(doorX - doorW / 2 - 4, doorY - 4, doorW + 8, 3); g.fillRect(doorX - doorW / 2 - 4, doorY - 4, 3, doorH + 4); g.fillRect(doorX + doorW / 2 + 1, doorY - 4, 3, doorH + 4);
+    F(doorX - doorW / 2 - 3, doorY - 3, doorW + 6, 1, '#b8ffe8'); F(doorX - doorW / 2 - 3, doorY - 3, 1, doorH + 3, '#b8ffe8'); F(doorX + doorW / 2 + 2, doorY - 3, 1, doorH + 3, '#b8ffe8');
+    for (const p of particles) { const k = Math.sin(f / 8 + p.ph); if (!still) { p.x += Math.cos(f / 30 + p.ph) * .3; p.y += Math.sin(f / 25 + p.ph) * .2; } if (k > 0) F(p.x, p.y, 1, 1, k > .7 ? '#fffbb0' : '#ffd36e'); }
+  }
+  // door opening light
+  if (openAmt > 0.02) {
+    const w = Math.round(doorW * openAmt);
+    F(doorX - w / 2, doorY, w, doorH, theme === 'casino' ? '#fff2c0' : theme === 'neon' ? '#ffb3e0' : '#c8fff0');
+    g.fillStyle = `rgba(255,240,220,${.18 * openAmt})`; g.beginPath(); g.moveTo(doorX - w / 2, GY); g.lineTo(doorX + w / 2, GY); g.lineTo(doorX + w, H); g.lineTo(doorX - w, H); g.fill();
+  }
+}
+
+/* =====================================================================
+   Main loop + layout
+   ===================================================================== */
+const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
+let theme = 'neon', mood = 'idle', f = 0, openAmt = 0, openTarget = 0, lastType = -999, cache = new Map();
+
+function resize() {
+  S = Math.max(2, Math.round(innerHeight / 190));
+  W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S); GY = H - 14;
+  canvas.width = W; canvas.height = H; canvas.style.width = W * S + 'px'; canvas.style.height = H * S + 'px';
+  buildScene(theme); placeUI();
+}
+function placeUI() {
+  const { doorX, doorY, charX, charY } = layout;
+  const sign = document.getElementById('sign');
+  sign.style.left = doorX * S + 'px'; sign.style.top = (doorY - (theme === 'casino' ? 38 : 26)) * S - 20 + 'px';
+  sign.style.fontSize = Math.max(26, S * 8) + 'px';
+  const b = document.getElementById('bubble');
+  b.style.left = (charX + 30) * S + 'px';
+  b.style.bottom = (H - charY - 4) * S + 'px';
+  b.style.setProperty('--tail', '28px');
+  const right = (charX + 30) * S + b.offsetWidth;
+  if (right > innerWidth - 12) { const shift = right - innerWidth + 12; b.style.left = (charX + 30) * S - shift + 'px'; b.style.setProperty('--tail', 28 + shift + 'px'); }
+}
+
+function bouncerCanvas() {
+  const typing = f - lastType < 25;
+  const st = {
+    mood, u: REDUCED ? 0 : Math.floor(f / 8) % 2,
+    blink: (f % 46) < 2 && mood !== 'nope',
+    look: typing ? -1 : (mood === 'sus' ? -1 : 0),
+    f: mood === 'nope' || mood === 'sus' ? f % 4 : f % 70,
+  };
+  const key = [theme, st.mood, st.u, st.blink, st.look, st.f].join('|');
+  if (!cache.has(key)) { const sp = sprite(96, 112); THEMES[theme].draw(sp, st); cache.set(key, bake(sp)); if (cache.size > 600) cache.clear(); }
+  return cache.get(key);
+}
+
+function frame() {
+  f++;
+  openAmt += Math.sign(openTarget - openAmt) * Math.min(.1, Math.abs(openTarget - openAmt));
+  ctx.drawImage(staticBg, 0, 0);
+  drawDynamic(ctx, theme, f);
+  // soft shadow under the bouncer
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(layout.charX + 18, GY + 1, 60, 3); ctx.fillRect(layout.charX + 24, GY + 4, 48, 1);
+  ctx.drawImage(bouncerCanvas(), layout.charX, layout.charY + 1);
+}
+
+/* ---------- talking ---------- */
+const bubble = document.getElementById('bubble'), say = document.getElementById('say');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function speak(text) { say.textContent = text; bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); placeUI(); }
+function setMood(m, text) {
+  mood = m; openTarget = m === 'yes' ? 1 : 0; speak(text ?? pick(LINES[m]));
+  if (m === 'nope') { const c = document.getElementById('cardWrap'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+}
+
+function setTheme(t) {
+  theme = t; document.body.dataset.theme = t; cache.clear();
+  document.querySelectorAll('.vibes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === t));
+  document.getElementById('tag').textContent = THEMES[t].name;
+  document.getElementById('eyebrow').textContent = THEMES[t].eyebrow;
+  buildScene(t); setMood('idle');
+}
+
+/* ---------- preview-only site guessing + judging (real version = phase 2) ---------- */
+const KNOWN = { reddit: 'reddit.com', youtube: 'youtube.com', yt: 'youtube.com', discord: 'discord.com', insta: 'instagram.com', instagram: 'instagram.com', tiktok: 'tiktok.com', twitter: 'x.com', x: 'x.com', netflix: 'netflix.com', twitch: 'twitch.tv' };
+const siteIn = document.getElementById('site'), found = document.getElementById('found'), why = document.getElementById('why');
+function guess() { const raw = siteIn.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, ''); return KNOWN[raw.replace(/\.(com|tv)$/, '')] || (raw.includes('.') ? raw : ''); }
+siteIn.addEventListener('input', () => { lastType = f; const g = guess(); found.textContent = g ? '→ ' + g : ''; });
+why.addEventListener('input', () => { lastType = f; if (mood !== 'idle') return; if (Math.random() < .04) speak(pick(LINES.typing)); });
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { siteIn.value = c.textContent; siteIn.dispatchEvent(new Event('input')); why.focus(); });
+document.getElementById('form').onsubmit = e => {
+  e.preventDefault();
+  const site = guess() || 'somewhere', text = why.value.trim();
+  setMood('sus', `${site}? hold up…`);
+  setTimeout(() => (text.split(/\s+/).length < 5 || /bored|just|quick|chill|5 min/i.test(text)) ? setMood('nope') : setMood('yes'), 1200);
+};
+document.querySelector('.leave').onclick = () => setMood('yes', 'respect. go lock in. 🫡');
+
+document.querySelectorAll('.vibes button').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => setMood(b.dataset.mood));
+addEventListener('resize', resize);
+const params = new URLSearchParams(location.search);
+resize(); setTheme(params.get('theme') || 'neon'); if (params.get('mood')) setMood(params.get('mood'));
+setInterval(frame, 100);
+document.fonts && document.fonts.ready.then(placeUI);
+</script>
+</body>
+</html>

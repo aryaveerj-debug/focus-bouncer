@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Focus Club: art preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --s: 4; --pink: #ff4fa3; --gold: #ffcf3a; --ink: #120a18; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07050c; color: #f3e9ff; font-family: "VT323", monospace; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+
+  .scene { position: relative; width: calc(256px * var(--s)); height: calc(160px * var(--s)); }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  /* place things using the scene's own pixel grid */
+  .at { position: absolute; left: calc(var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
+        width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); }
+
+  .neon { display: grid; place-items: center; font-family: "Press Start 2P", monospace;
+          font-size: calc(var(--s) * 7.5px); color: #ffe6f4; letter-spacing: calc(var(--s) * 0.5px);
+          text-shadow: 0 0 calc(var(--s)*1px) var(--pink), 0 0 calc(var(--s)*3px) var(--pink), 0 0 calc(var(--s)*6px) #ff0077;
+          animation: flicker 5s infinite steps(1); }
+  .neon small { display: block; font-size: 0.42em; color: #bff6ff; letter-spacing: 0.2em; margin-top: calc(var(--s)*2px);
+                text-shadow: 0 0 calc(var(--s)*2px) #29e0ff; text-align: center; }
+  @keyframes flicker { 0%,100% {opacity:1} 41% {opacity:.35} 42% {opacity:1} 43% {opacity:.5} 44% {opacity:1} 78% {opacity:.8} }
+
+  /* pixel-style boxes: hard 1-"pixel" borders, no rounded corners */
+  .plate, .board, .knock, .bubble { image-rendering: pixelated; }
+  .plate { background: #c9962a; box-shadow:
+      inset 0 0 0 calc(var(--s)*1px) #6b4a10, inset calc(var(--s)*1px) calc(var(--s)*1px) 0 calc(var(--s)*1px) #ffe08a;
+      display: flex; align-items: center; padding: 0 calc(var(--s)*3px); gap: calc(var(--s)*2px); }
+  .plate span { font-family: "Press Start 2P"; font-size: calc(var(--s)*3px); color: #3a2606; white-space: nowrap; }
+  .plate input { flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+                 font-family: "VT323"; font-size: calc(var(--s)*6px); color: #2a1a02; }
+  .plate input::placeholder { color: #7b5a1c; }
+
+  .board { background: #1d2b22; padding: calc(var(--s)*3px);
+      box-shadow: inset 0 0 0 calc(var(--s)*2px) #6e3b1c, inset 0 0 0 calc(var(--s)*3px) #3a1d0c; display: flex; flex-direction: column; }
+  .board label { font-family: "Press Start 2P"; font-size: calc(var(--s)*3px); color: #f6e7a5; padding: calc(var(--s)*1px) calc(var(--s)*1px) 0; }
+  .board textarea { flex: 1; resize: none; background: transparent; border: none; outline: none; color: #eef6ea;
+      font-family: "VT323"; font-size: calc(var(--s)*5.2px); line-height: 1; padding: calc(var(--s)*1px); }
+  .board textarea::placeholder { color: #7f9886; }
+
+  .knock { font-family: "Press Start 2P"; font-size: calc(var(--s)*4px); color: #3a2606; cursor: pointer; border: none;
+      background: var(--gold); box-shadow: inset 0 calc(var(--s)*-1.5px) 0 #b07a10, inset 0 calc(var(--s)*1px) 0 #fff2b0, 0 0 0 calc(var(--s)*1px) var(--ink); }
+  .knock:hover { filter: brightness(1.1); }
+  .knock:active { transform: translateY(calc(var(--s)*1px)); }
+
+  .door-ui { transition: opacity .3s; }
+  .scene.open .door-ui { opacity: 0; pointer-events: none; }
+
+  .bubble { background: #fff8ee; color: var(--ink); font-family: "VT323"; font-size: calc(var(--s)*5px); line-height: 1;
+      padding: calc(var(--s)*2.5px) calc(var(--s)*3px); height: auto;
+      box-shadow: 0 0 0 calc(var(--s)*1px) var(--ink), calc(var(--s)*2px) calc(var(--s)*2px) 0 calc(var(--s)*1px) rgba(0,0,0,.45); }
+  .bubble::after { content: ""; position: absolute; left: calc(var(--s)*12px); bottom: calc(var(--s)*-4px);
+      width: calc(var(--s)*4px); height: calc(var(--s)*4px); background: #fff8ee;
+      box-shadow: calc(var(--s)*1px) 0 0 var(--ink), 0 calc(var(--s)*1px) 0 var(--ink); clip-path: polygon(0 0,100% 0,0 100%); }
+  .bubble b { font-family: "Press Start 2P"; font-size: calc(var(--s)*3px); display: block; margin-bottom: calc(var(--s)*1.5px); color: #b0124f; }
+  .bubble.nope { background: #ffe1e1; } .bubble.nope::after { background: #ffe1e1; }
+  .bubble.yes { background: #e2ffe9; } .bubble.yes::after { background: #e2ffe9; }
+
+  .shake { animation: shake .35s steps(2) 2; }
+  @keyframes shake { 0%{transform:translate(0)} 25%{transform:translate(calc(var(--s)*-2px),0)} 50%{transform:translate(calc(var(--s)*2px),calc(var(--s)*1px))} 75%{transform:translate(calc(var(--s)*-1px),0)} }
+
+  /* keyboard users can always see where they are */
+  .plate:focus-within { box-shadow: inset 0 0 0 calc(var(--s)*1px) #6b4a10, 0 0 0 calc(var(--s)*1px) #fff, 0 0 0 calc(var(--s)*2px) var(--pink); }
+  .board:focus-within { box-shadow: inset 0 0 0 calc(var(--s)*2px) #6e3b1c, inset 0 0 0 calc(var(--s)*3px) #3a1d0c, 0 0 0 calc(var(--s)*1px) #fff, 0 0 0 calc(var(--s)*2px) var(--pink); }
+  .knock:focus-visible, .controls button:focus-visible { outline: calc(var(--s)*1px) solid #fff; outline-offset: calc(var(--s)*1px); }
+  @media (prefers-reduced-motion: reduce) { .neon, .shake { animation: none !important; } .door-ui { transition: none; } }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 20px; color: #9a8fb0; align-items: center; }
+  .controls button { font-family: "Press Start 2P"; font-size: 10px; padding: 8px 10px; background: #231a33; color: #e8dcff; border: none; cursor: pointer; box-shadow: 0 0 0 2px #4a3b66; }
+  .controls button:hover { background: #33264a; }
+</style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <canvas id="c" width="256" height="160" role="img" aria-label="Pixel art casino door guarded by Tiny the bouncer"></canvas>
+
+    <div class="at neon" style="--x:72;--y:10;--w:112;--h:24">
+      <div>FOCUS CLUB<small>MEMBERS WITH GOOD EXCUSES ONLY</small></div>
+    </div>
+
+    <form id="form" class="door-ui">
+      <label class="at plate" style="--x:94;--y:50;--w:68;--h:13">
+        <span>TO:</span><input id="site" placeholder="reddit, youtube…" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="at board" style="--x:94;--y:66;--w:68;--h:50">
+        <label for="why">STATE YOUR BUSINESS</label>
+        <textarea id="why" placeholder="convince me, chief…"></textarea>
+      </div>
+      <button class="at knock" style="--x:104;--y:120;--w:48;--h:14">KNOCK</button>
+    </form>
+
+    <div class="at bubble" id="bubble" role="status" aria-live="polite" style="--x:188;--y:14;--w:66;--h:auto"><b>TINY</b><span id="say">you on the list?</span></div>
+  </div>
+
+  <div class="controls">
+    preview moods:
+    <button data-mood="idle">chill</button>
+    <button data-mood="sus">suspicious</button>
+    <button data-mood="nope">nope</button>
+    <button data-mood="yes">let in</button>
+  </div>
+
+<script>
+// ---------- palette ----------
+const P = {
+  ink:'#120a18', skin:'#a8673f', skinSh:'#7a4529', skinHi:'#c98a5c', hair:'#1b1222', hairHi:'#3a2a48',
+  suit:'#2c2446', suitSh:'#1c1730', suitHi:'#463a6e', shirt:'#f2ead8', shirtSh:'#c9bfa8',
+  tie:'#e0284f', tieDk:'#8e1030', shades:'#0a0910', glint:'#9ff3ff', gold:'#ffcf3a', goldDk:'#b98a14',
+  mouth:'#3a0f18', pick:'#e9cf8a', wire:'#b9c3d6', pants:'#231c38', pantsSh:'#17122a', shoe:'#0d0b12', shoeHi:'#4a4560',
+};
+
+// ---------- tiny seeded random so the bricks look the same every time ----------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// ---------- background (drawn once) ----------
+const bg = document.createElement('canvas'); bg.width = 256; bg.height = 160;
+(() => {
+  const g = bg.getContext('2d'); const R = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
+  // brick wall
+  R(0,0,256,160,'#2a1420');
+  for (let row = 0; row < 40; row++) {
+    const y = row * 4, off = (row % 2) * 5;
+    for (let x = -off; x < 256; x += 10) {
+      const v = rnd(); const c = v < .12 ? '#4a2030' : v < .3 ? '#3e1a28' : '#45202f';
+      R(x+1, y+1, 9, 3, c);
+    }
+  }
+  // darker edges (dithered vignette, the classic pixel-art way of shading)
+  for (let y = 0; y < 160; y++) for (let x = 0; x < 256; x++) {
+    const d = Math.max(Math.abs(x-128)/128, Math.abs(y-80)/80);
+    if ((d > .72 && (x+y)%2===0) || d > .9) R(x,y,1,1,'rgba(7,5,12,.55)');
+  }
+  // sign board
+  R(68,6,120,32,P.ink); R(70,8,116,28,'#170b22'); R(70,8,116,1,'#2d1840');
+  // awning over door
+  for (let x = 80; x < 176; x++) { R(x,40,1,5, (Math.floor((x-80)/8)%2) ? '#f2ead8' : '#c4123f'); }
+  for (let x = 80; x < 176; x += 8) { R(x+1,45,6,1,(Math.floor((x-80)/8)%2)?'#f2ead8':'#c4123f'); R(x+2,46,4,1,(Math.floor((x-80)/8)%2)?'#f2ead8':'#c4123f'); }
+  R(79,39,98,1,P.ink);
+  // door frame
+  R(84,47,88,97,P.ink); R(85,48,86,96,P.goldDk); R(86,49,84,95,P.gold); R(88,50,80,94,P.goldDk);
+  // wall lamps
+  for (const lx of [70, 182]) { R(lx,62,5,8,P.ink); R(lx+1,63,3,6,'#ffd77a'); R(lx+1,63,3,1,'#fff6cf'); }
+  // sidewalk
+  R(0,144,256,16,'#26222e'); R(0,144,256,1,'#3b3546');
+  for (let x = 0; x < 256; x += 32) R(x,145,1,15,'#1b1822');
+  // red carpet
+  for (let y = 144; y < 160; y++) { const k = (y-144)/16; const l = Math.round(88 - k*14), r = Math.round(168 + k*14); R(l,y,r-l,1, y%3===0 ? '#9c0f35' : '#b8143f'); R(l,y,1,1,P.gold); R(r-1,y,1,1,P.gold); }
+  // velvet rope posts + rope
+  for (const px of [36, 72]) { R(px-2,112,5,3,P.gold); R(px-1,115,3,27,P.goldDk); R(px,115,1,27,P.gold); R(px-3,142,7,2,P.goldDk); R(px-2,111,3,1,'#fff2b0'); }
+  for (let x = 37; x < 72; x++) { const t = (x-37)/34; const y = Math.round(114 + Math.sin(t*Math.PI)*9); R(x,y,1,2,'#c4123f'); R(x,y+2,1,1,'#7a0a26'); }
+  // a little graffiti tag, because why not
+  g.fillStyle = '#2bd4c5'; g.font = '6px monospace'; g.fillText('lock in', 8, 70);
+})();
+
+// ---------- door leaves + interior (changes when it opens) ----------
+function drawDoor(g, open) {
+  const R = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x,y,w,h); };
+  // the club inside: warm light + a roulette glow
+  R(88,50,80,94,'#ffb347');
+  for (let y = 50; y < 144; y++) for (let x = 88; x < 168; x++) if ((x+y)%2===0 && y > 110) R(x,y,1,1,'#e8762a');
+  R(112,96,32,8,'#2b6b3a'); R(114,97,28,1,'#3e9150'); R(124,92,8,4,'#c4123f'); R(127,93,2,2,P.gold);
+  for (const [cx,cy] of [[98,120],[150,118],[104,74],[156,80]]) { R(cx,cy,3,3,'#fff3c0'); }
+  // door leaves slide outward
+  const w = Math.round(40 * (1 - open));
+  for (const [x0,dir] of [[88,1],[168,-1]]) {
+    if (w <= 0) continue;
+    const x = dir === 1 ? x0 : x0 - w;
+    R(x,50,w,94,'#5c1430'); R(x,50,w,1,'#7d1d42');
+    if (w > 8) { R(x+3,54,w-6,86,'#4a0f26'); R(x+4,55,w-8,84,'#5c1430'); }
+    // diamond studs
+    for (let sy = 60; sy < 140; sy += 10) for (let sx = x+6; sx < x+w-5; sx += 10) R(sx,sy,1,1,'#a3375f');
+    // handle near the middle seam
+    const hx = dir === 1 ? x + w - 5 : x + 3;
+    if (w > 6) { R(hx,92,2,8,P.goldDk); R(hx,92,1,8,P.gold); }
+  }
+  R(88,50,1,94,P.ink); R(167,50,1,94,P.ink);
+  if (open < 1 && w > 0) R(127,50,2,94,P.ink);
+}
+
+// ---------- TINY the bouncer ----------
+const BW = 58, BH = 95;
+const bc = document.createElement('canvas'); bc.width = BW; bc.height = BH;
+function drawBouncer(mood, f) {
+  const g = bc.getContext('2d'); g.clearRect(0,0,BW,BH);
+  const R = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(x+1,y+1,w,h); };
+  const u = Math.floor(f/7) % 2;          // breathing: upper body bobs one pixel
+  // legs + shoes
+  R(15,72,12,17,P.pants); R(31,72,12,17,P.pants); R(24,72,3,17,P.pantsSh); R(40,72,3,17,P.pantsSh);
+  R(12,88,16,5,P.shoe); R(30,88,16,5,P.shoe); R(13,88,4,1,P.shoeHi); R(31,88,4,1,P.shoeHi);
+  // torso: giant shoulders tapering to waist
+  for (let y = 25; y < 75; y++) {
+    const half = y === 25 ? 20 : y === 26 ? 24 : Math.round(26 - (y-27)*8/48);
+    R(28-half, y+u, half*2, 1, P.suit); R(28+half-5, y+u, 5, 1, P.suitSh); R(28-half, y+u, 1, 1, P.suitHi);
+  }
+  // shirt V + lapels
+  for (let y = 25; y < 47; y++) {
+    const hw = Math.max(0, Math.round(7 - (y-25)*7/22));
+    R(28-hw, y+u, hw*2, 1, P.shirt); R(28-hw-1, y+u, 1, 1, P.suitHi); R(28+hw, y+u, 1, 1, P.suitHi);
+  }
+  // bow tie
+  R(23,26+u,4,4,P.tie); R(29,26+u,4,4,P.tie); R(27,27+u,2,2,P.tieDk);
+  // gold security pin
+  R(11,34+u,3,3,P.gold); R(11,34+u,1,1,'#fff2b0');
+  if (mood === 'yes') {
+    // one arm drops, the other gives a thumbs up toward the door
+    R(4,30+u,8,26,P.suit); R(4,54+u,8,2,P.shirt); R(5,56+u,7,6,P.skin);
+    R(44,30+u,9,14,P.suit); R(44,30+u,9,1,P.shirt); R(44,22+u,10,8,P.skin); R(45,24+u,8,1,P.skinSh); R(45,26+u,8,1,P.skinSh); R(45,28+u,8,1,P.skinSh); R(44,16+u,3,7,P.skin); R(44,16+u,1,1,P.skinHi);
+  } else if (mood === 'nope') {
+    // arms crossed tighter + finger wag
+    R(6,46+u,44,10,P.suit); R(6,54+u,44,2,P.suitSh); R(8,45+u,40,1,P.suitHi);
+    R(3,30+u,6,20,P.suit); R(47,30+u,6,20,P.suit);
+    R(9,50+u,9,6,P.skin); R(18,50+u,2,6,P.shirt);
+    // big flat 'STOP' palm
+    const wag = Math.floor(f/2)%2;
+    R(42+wag,26+u,11,12,P.skin); R(42+wag,38+u,11,1,P.shirt);
+    for (const fx of [44,47,50]) R(fx+wag,26+u,1,6,P.skinSh);
+    R(41+wag,31+u,2,4,P.skin);
+  } else {
+    // arms crossed, classic bouncer pose
+    R(3,30+u,7,20,P.suit); R(46,30+u,7,20,P.suit); R(3,30+u,1,20,P.suitHi);
+    R(6,47+u,44,10,P.suit); R(6,55+u,44,2,P.suitSh); R(8,46+u,40,1,P.suitHi);
+    R(38,46+u,9,7,P.skin); R(38,52+u,9,1,P.skinSh); R(36,46+u,2,7,P.shirt);
+    R(10,50+u,9,7,P.skin); R(10,56+u,9,1,P.skinSh); R(19,50+u,2,7,P.shirt);
+  }
+  // thick neck
+  R(19,17+u,18,9,P.skin); R(19,23+u,18,2,P.skinSh); R(23,19+u,1,4,P.skinSh); R(32,19+u,1,4,P.skinSh);
+  // tiny head on a huge body
+  R(20,3+u,16,16,P.skin); R(20,17+u,16,2,P.skinSh); R(34,3+u,2,16,P.skinSh); R(21,4+u,2,3,P.skinHi);
+  R(18,10+u,2,4,P.skin); R(36,10+u,2,4,P.skinSh);
+  // flat-top
+  R(20,0+u,16,5,P.hair); R(21,0+u,14,1,P.hairHi); R(19,2+u,1,3,P.hair); R(36,2+u,1,3,P.hair);
+  // wraparound shades (glint sweeps across every few seconds)
+  R(19,9+u,18,4,P.shades); R(18,9+u,1,2,P.shades); R(37,9+u,1,2,P.shades);
+  const gl = f % 50; if (gl < 8) R(20+gl*2,10+u,2,1,P.glint); else R(22,10+u,2,1,'#3a3f5a');
+  // the unibrow: his whole personality
+  if (mood === 'sus')      { R(20,5+u,7,1,P.hair); R(28,4+u,8,1,P.hair); R(27,4+u,1,1,P.hair); }   // one side way up
+  else if (mood === 'nope'){ R(20,6+u,5,1,P.hair); R(25,7+u,2,1,P.hair); R(29,7+u,2,1,P.hair); R(31,6+u,5,1,P.hair); R(27,8+u,2,1,P.hair); }
+  else if (mood === 'yes') { R(21,5+u,14,1,P.hair); }
+  else                     { R(21,7+u,14,2,P.hair); }
+  // nose
+  R(27,13+u,2,2,P.skinSh);
+  // mouth
+  if (mood === 'nope')      { R(24,15+u,8,3,P.mouth); R(25,15+u,2,1,P.gold); R(29,15+u,2,1,'#f2ead8'); }
+  else if (mood === 'yes')  { R(23,15+u,1,1,P.mouth); R(24,16+u,8,1,P.mouth); R(32,15+u,1,1,P.mouth); R(26,16+u,2,1,P.gold); }
+  else if (mood === 'sus')  { R(25,16+u,6,1,P.mouth); R(31,15+u,1,1,P.mouth); }
+  else                      { R(24,16+u,8,1,P.mouth); R(26,16+u,2,1,P.gold); }
+  // toothpick (wiggles while he waits)
+  if (mood !== 'nope') {
+    const w = (mood === 'idle' || mood === 'sus') ? Math.floor(f/5)%2 : 0;
+    R(32,16+u,1,1,P.pick); R(33,15+u-w,2,1,P.pick); R(35,14+u-w,1,1,P.pick);
+  }
+  // earpiece with curly wire
+  R(17,11+u,2,2,P.wire); R(17,13+u,1,1,P.wire); R(16,14+u,1,1,P.wire); R(17,15+u,1,1,P.wire); R(16,16+u,1,1,P.wire); R(17,17+u,1,1,P.wire); R(18,18+u,1,6,P.wire);
+
+  // auto outline: every empty pixel touching the sprite becomes dark ink (classic chunky pixel look)
+  const img = g.getImageData(0,0,BW,BH), d = img.data, solid = i => d[i*4+3] > 0;
+  const edge = [];
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
+    const i = y*BW+x; if (solid(i)) continue;
+    if ((x>0&&solid(i-1))||(x<BW-1&&solid(i+1))||(y>0&&solid(i-BW))||(y<BH-1&&solid(i+BW))) edge.push(i);
+  }
+  for (const i of edge) { d[i*4]=0x12; d[i*4+1]=0x0a; d[i*4+2]=0x18; d[i*4+3]=255; }
+  g.putImageData(img,0,0);
+}
+
+// ---------- main loop: redraw at a choppy ~10fps for that retro feel ----------
+const scene = document.getElementById('scene');
+const ctx = document.getElementById('c').getContext('2d');
+let mood = 'idle', f = 0, open = 0, openTarget = 0;
+function frame() {
+  f++;
+  open += Math.sign(openTarget - open) * Math.min(.12, Math.abs(openTarget - open));
+  ctx.drawImage(bg,0,0);
+  drawDoor(ctx, open);
+  // marquee bulbs around the sign, chasing
+  for (let i = 0, x = 70; x < 186; x += 6, i++) {
+    for (const y of [7, 36]) { ctx.fillStyle = (i + Math.floor(f/2)) % 3 === 0 ? '#fff6cf' : '#8a5a20'; ctx.fillRect(x,y,2,2); }
+  }
+  for (let y = 12, i = 0; y < 36; y += 6, i++) for (const x of [67, 187]) { ctx.fillStyle = (i + Math.floor(f/2)) % 3 === 0 ? '#fff6cf' : '#8a5a20'; ctx.fillRect(x,y,2,2); }
+  // light spilling out of the open door
+  if (open > .05) { ctx.fillStyle = `rgba(255,190,90,${.25*open})`; ctx.fillRect(72,144,112,16); }
+  // the moth that lives by the lamp
+  const a = f / 6, mx = Math.round(184 + Math.cos(a)*7), my = Math.round(64 + Math.sin(a*1.7)*5);
+  ctx.fillStyle = '#d9d2bf'; ctx.fillRect(mx,my,1,1); ctx.fillRect(mx-1,my-(f%2),1,1); ctx.fillRect(mx+1,my-(f%2),1,1);
+  // TINY
+  drawBouncer(mood, f);
+  ctx.drawImage(bc, 180, 50);
+}
+setInterval(frame, 100);
+
+// ---------- fit the scene to the window at a whole-number zoom (keeps pixels crisp) ----------
+function fit() {
+  const s = Math.max(2, Math.floor(Math.min(innerWidth / 256, (innerHeight - 70) / 160)));
+  document.documentElement.style.setProperty('--s', s);
+}
+addEventListener('resize', fit); fit();
+
+// ---------- preview-only demo behaviour (the real judging comes in phase 2) ----------
+const say = document.getElementById('say'), bubble = document.getElementById('bubble');
+const LINES = {
+  idle: ['you on the list?', 'name. destination. excuse. go.', 'i got all day, chief.'],
+  sus:  ['hmm.', 'say that again slower.', 'that sounds made up.'],
+  nope: ['nah bro. HELL no.', 'wallahi that\'s the weakest excuse i\'ve heard all week', 'be so fr rn', 'you thought? not on my watch.', 'it\'s giving procrastination.'],
+  yes:  ['aight that\'s valid. 10 mins. don\'t make me regret it.', 'ok ok you\'re good. go.'],
+};
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function setMood(m, text) {
+  mood = m; say.textContent = text ?? pick(LINES[m]);
+  bubble.className = 'at bubble' + (m === 'nope' ? ' nope' : m === 'yes' ? ' yes' : '');
+  openTarget = m === 'yes' ? 1 : 0; scene.classList.toggle('open', m === 'yes');
+  if (m === 'nope') { scene.classList.remove('shake'); void scene.offsetWidth; scene.classList.add('shake'); }
+}
+document.querySelectorAll('[data-mood]').forEach(b => b.onclick = () => setMood(b.dataset.mood));
+const KNOWN = { reddit:'reddit.com', youtube:'youtube.com', yt:'youtube.com', discord:'discord.com', insta:'instagram.com', instagram:'instagram.com', tiktok:'tiktok.com', twitter:'x.com', x:'x.com', netflix:'netflix.com', twitch:'twitch.tv' };
+document.getElementById('form').onsubmit = e => {
+  e.preventDefault();
+  const raw = document.getElementById('site').value.trim().toLowerCase();
+  const site = KNOWN[raw.replace(/\.com$/, '')] ?? (raw || 'somewhere');
+  document.getElementById('site').value = site;
+  const why = document.getElementById('why').value.trim();
+  setMood('sus', `${site}? hmm…`);
+  setTimeout(() => (why.split(/\s+/).length < 5 || /bored|just|quick|chill/i.test(why)) ? setMood('nope') : setMood('yes'), 1100);
+};
+</script>
+</body>
+</html>

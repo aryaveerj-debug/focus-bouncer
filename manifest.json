@@ -1,15 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Focus Bouncer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A bouncer that guards your distracting sites. Convince it you actually need to get in.",
-  "permissions": ["storage", "webNavigation", "tabs"],
+  "permissions": [
+    "storage",
+    "webNavigation",
+    "tabs"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "Focus Bouncer"
+    "default_title": "Focus Bouncer: open the key rack"
   }
 }

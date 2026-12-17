@@ -2,60 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Focus Bouncer</title>
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    body {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background: radial-gradient(circle at 50% 0%, #2a1030 0%, var(--bg) 60%);
-    }
-    .card {
-      width: 100%;
-      max-width: 480px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 36px 32px;
-      text-align: center;
-    }
-    .bouncer { font-size: 64px; line-height: 1; }
-    h1 { margin: 16px 0 8px; font-size: 32px; }
-    .lead { margin: 0 0 24px; color: var(--muted); }
-    .site { color: var(--accent); font-weight: 700; }
-    textarea { min-height: 110px; resize: vertical; margin-bottom: 14px; }
-    .actions { display: flex; gap: 10px; }
-    .actions button { flex: 1; }
-    .verdict {
-      margin-top: 20px;
-      padding: 14px;
-      border-radius: 10px;
-      font-weight: 600;
-    }
-    .verdict:empty { display: none; }
-    .verdict.thinking { color: var(--muted); }
-    .verdict.yes { background: rgba(61, 220, 151, 0.12); color: var(--good); }
-    .verdict.no  { background: rgba(255, 107, 91, 0.12); color: var(--bad); }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="bouncer.css">
 </head>
 <body>
-  <main class="card">
-    <div class="bouncer" aria-hidden="true">🕶️</div>
-    <h1>Whoa. Hold up.</h1>
-    <p class="lead">You're trying to get into <span class="site" id="site">that site</span>.<br>Why do you need to go in?</p>
+  <!-- The whole street scene is drawn on this canvas in pixel art. -->
+  <canvas id="scene" role="img" aria-label="Pixel art street at night: a teal door in a brick wall, guarded by a bouncer"></canvas>
 
-    <form id="form">
-      <textarea id="reason" placeholder="Convince me…" required></textarea>
-      <div class="actions">
-        <button type="button" class="secondary" id="leave">Back to work</button>
-        <button type="submit" id="submit">Make my case</button>
-      </div>
-    </form>
+  <!-- At the door: where you're going, why, and the knock button. -->
+  <form id="doorUI" autocomplete="off" hidden>
+    <label class="at plate px" id="plate"><small>WHERE TO?</small><input id="site" placeholder="pick a key →" spellcheck="false"><div class="found" id="found"></div></label>
+    <div class="at note px" id="note"><label for="why">WHY THO?</label><textarea id="why" placeholder="work, a break, whatever. just be real."></textarea></div>
+    <button class="at knock px" id="knock" type="submit">KNOCK</button>
+  </form>
 
-    <div class="verdict" id="verdict" role="status"></div>
-  </main>
+  <!-- Key rack screen: write a site on the key tag to lock it. -->
+  <form id="keyUI" autocomplete="off" hidden>
+    <label class="at tag px" id="tag"><label for="lockSite">LOCK WHICH SITE?</label><input id="lockSite" placeholder="youtube" spellcheck="false"><div class="hint" id="tagHint">press Enter to lock it</div></label>
+  </form>
+
+  <!-- The locked sites hang on the wall. Click one to use (or remove) its key. -->
+  <div class="at rack" id="rack" aria-label="Locked sites"></div>
+  <div id="spots"></div>
+
+  <div class="bubble px" id="bubble" role="status" aria-live="polite"><b>DEZ</b><div id="say">…</div></div>
+
+  <div class="hud px" id="hud"><b id="hudStep"></b><span id="hudText"></span></div>
+  <nav class="tabs" aria-label="Settings">
+    <button class="px snd" id="snd" aria-pressed="true">sound: on</button>
+  </nav>
+  <button class="leave px" id="leave" type="button">← back to work</button>
 
   <script type="module" src="bouncer.js"></script>
 </body>
