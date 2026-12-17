@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus Bouncer: stats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stats.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">DEZ'S NOTEBOOK</p>
+      <h1>Where your time went</h1>
+    </div>
+    <nav>
+      <button class="btn px" id="rackBtn" type="button">🔑 key rack</button>
+    </nav>
+  </header>
+
+  <!-- Dez's comment on your day -->
+  <section class="dez px" aria-live="polite"><b>DEZ</b><p id="dezSays">reading my notes…</p></section>
+
+  <!-- Today at a glance -->
+  <section class="tiles" aria-label="Today">
+    <div class="tile px"><span>screen time today</span><strong id="tTotal">0m</strong><small>every website, only while you're using Chrome</small></div>
+    <div class="tile px hot"><span>on locked sites</span><strong id="tLocked">0m</strong><small id="tLockedPct">of your screen time</small></div>
+    <div class="tile px"><span>times he stopped you</span><strong id="tBlocked">0</strong><small>blocked visits today</small></div>
+    <div class="tile px"><span>passes</span><strong id="tPasses">0 / 0</strong><small>let in / turned away today</small></div>
+  </section>
+
+  <div class="grid">
+    <!-- Last 7 days -->
+    <section class="panel px" aria-labelledby="weekTitle">
+      <div class="panel-head">
+        <h2 id="weekTitle">Last 7 days</h2>
+        <div class="legend"><span><i class="sw locked"></i>locked sites</span><span><i class="sw other"></i>everything else</span></div>
+      </div>
+      <div class="week" id="week" role="img" aria-label="Screen time for each of the last 7 days"></div>
+      <div class="tip px" id="tip" hidden></div>
+      <button class="link" id="tableBtn" type="button" aria-expanded="false">show as a table</button>
+      <table class="table" id="weekTable" hidden><thead><tr><th>Day</th><th>Locked sites</th><th>Everything else</th><th>Total</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- Top sites today -->
+    <section class="panel px" aria-labelledby="topTitle">
+      <div class="panel-head"><h2 id="topTitle">Top sites today</h2></div>
+      <ol class="top-sites" id="topSites"></ol>
+      <p class="empty" id="topEmpty" hidden>Nothing yet today. Go browse and come back.</p>
+    </section>
+  </div>
+
+  <!-- Everything Dez saw -->
+  <section class="panel px" aria-labelledby="logTitle">
+    <div class="panel-head"><h2 id="logTitle">Dez's log</h2><span class="muted">last 30 days, newest first</span></div>
+    <ul class="log" id="log"></ul>
+    <p class="empty" id="logEmpty" hidden>No visits to the door yet.</p>
+  </section>
+
+  <p class="privacy">All of this is saved only on this computer. Only website names are kept (like youtube.com), never full page addresses. Data older than 30 days is deleted.</p>
+
+  <script type="module" src="stats.js"></script>
+</body>
+</html>

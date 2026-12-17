@@ -84,3 +84,36 @@ export function cleanSite(input) {
     return null;
   }
 }
+
+// ---------- the tracker (everything stays in chrome.storage on this computer) ----------
+
+// "2026-12-17" in your own time zone.
+export const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString("en-CA");
+const KEEP_DAYS = 30;
+
+// Something Dez saw: a blocked visit, a yes, or a no (with the excuse and his reply).
+export async function logEvent(event) {
+  const { events = [] } = await chrome.storage.local.get("events");
+  const cutoff = Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000;
+  const kept = events.filter((e) => e.at > cutoff).slice(-499);
+  kept.push({ at: Date.now(), ...event });
+  await chrome.storage.local.set({ events: kept });
+}
+
+// Screen time: { "2026-12-17": { "youtube.com": seconds, ... }, ... } plus the event log.
+export async function getTracking() {
+  const { usage = {}, events = [] } = await chrome.storage.local.get(["usage", "events"]);
+  return { usage, events };
+}
+
+// Adds time spent on a website to today's total. Old days are dropped after 30 days.
+export async function addUsage(domain, seconds, at = Date.now()) {
+  if (!domain || seconds <= 0) return;
+  const { usage = {} } = await chrome.storage.local.get("usage");
+  const day = dayKey(at);
+  usage[day] ??= {};
+  usage[day][domain] = (usage[day][domain] ?? 0) + seconds;
+  const oldest = dayKey(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000);
+  for (const d of Object.keys(usage)) if (d < oldest) delete usage[d];
+  await chrome.storage.local.set({ usage });
+}

@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Focus Bouncer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A bouncer that guards your distracting sites. Convince it you actually need to get in.",
   "permissions": [
     "storage",
     "webNavigation",
-    "tabs"
+    "tabs",
+    "idle",
+    "alarms"
   ],
   "background": {
     "service_worker": "background.js",

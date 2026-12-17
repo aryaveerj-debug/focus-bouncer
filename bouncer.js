@@ -2,7 +2,7 @@
 // bouncer.html?site=…&url=…  -> you tried to open a locked site; ask Dez to let you in.
 // bouncer.html?mode=keys     -> the key rack, where you lock and unlock sites.
 
-import { getState, grantPass, findBlockedSite, guessSite, getHistory, saveHistory } from "./sites.js";
+import { getState, grantPass, findBlockedSite, guessSite, getHistory, saveHistory, logEvent } from "./sites.js";
 import { judge, minutesToday } from "./judge.js";
 
 
@@ -484,6 +484,7 @@ $('doorUI').onsubmit = async e => {
   history.reasons = [{ text: reason, site: selected, at: Date.now() }, ...history.reasons].slice(0, 12);
   if (verdict.allowed) history.grants.push({ site: selected, at: Date.now(), minutes: verdict.minutes, isBreak: !!verdict.isBreak });
   await saveHistory(history);
+  logEvent({ kind: verdict.allowed ? 'yes' : 'no', site: selected, reason, reply: verdict.message, minutes: verdict.minutes, isBreak: !!verdict.isBreak });
   if (!verdict.allowed) { busy = false; $('knock').disabled = false; setMood('nope', verdict.message); $('why').select(); return; }
   pass = { site: selected, minutes: verdict.minutes };
   setMood('yes', verdict.message);
@@ -515,6 +516,7 @@ $('doorUI').hidden = screen !== 'door'; $('keyUI').hidden = screen !== 'key';
 $('tourBtn').hidden = $('resetBtn').hidden = screen !== 'key';
 $('rackBtn').hidden = screen !== 'door';
 $('rackBtn').onclick = () => { location.href = 'bouncer.html?mode=keys'; };   // back to the key rack (add, remove, ask)
+$('statsBtn').onclick = () => { location.href = 'stats.html'; };
 $('tourBtn').onclick = () => { audio(); showTour(0); };
 let resetArmed = false;
 $('resetBtn').onclick = async () => {                // for testing: forget every pass and excuse

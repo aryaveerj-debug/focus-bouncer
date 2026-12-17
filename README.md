@@ -22,8 +22,9 @@ The key rack opens with a short tutorial. Try opening youtube.com to meet Dez.
 - **Lock a site:** click the Focus Bouncer icon to open the key rack. Write a website on the key tag (`reddit`, `yt`, `insta` all work) and press Enter.
 - **Get in:** open a locked site, or click its tag on the rack twice. Tell Dez why. Specific school reasons work. Breaks are allowed sometimes, but not back to back.
 - **Stop locking a site:** click the × next to its tag twice.
+- **See your stats:** the 📊 button shows your screen time on every website (today and the last 7 days), how often Dez stopped you, and every excuse you gave him.
 
-Dez remembers your passes for 24 hours. Your sites, passes and excuses stay on your computer. The only thing it loads from the internet is the pixel font (from Google Fonts).
+Dez remembers your passes for 24 hours. Your sites, passes, excuses and screen time stay on your computer (only website names are tracked, never full page addresses, and anything older than 30 days is deleted). The only thing it loads from the internet is the pixel font (from Google Fonts).
 
 ## What's in here
 
@@ -39,7 +40,6 @@ Dez remembers your passes for 24 hours. Your sites, passes and excuses stay on y
 ## Coming next
 
 - [ ] Replace the keyword rules in `judge.js` with a real AI bouncer
-- [ ] Stats: how many times you tried to sneak in
 - [ ] Strict mode during homework hours
 
 ## License
