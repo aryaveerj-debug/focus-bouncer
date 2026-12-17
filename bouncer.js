@@ -460,7 +460,7 @@ $('doorUI').hidden = screen !== 'door'; $('keyUI').hidden = screen !== 'key';
 if (screen === 'key') {
   bolt = 0;
   $('hudStep').textContent = 'THE KEY RACK';
-  $('hudText').textContent = 'write a site on his key tag + Enter to lock it. click a key twice to remove it.';
+  $('hudText').textContent = 'write a website on his key tag + Enter to lock it. click a key twice to remove it.';
   document.title = 'Focus Bouncer: key rack';
 } else {
   $('hudStep').textContent = targetSite ? `YOU TRIED TO OPEN ${targetSite.toUpperCase()}` : 'AT THE DOOR';
@@ -471,6 +471,6 @@ layout();
 await loadKeys();
 if (screen === 'door' && targetSite && locked.includes(targetSite)) { selected = targetSite; $('site').value = targetSite; $('found').textContent = `using the ${targetSite} key`; renderRack(); speak(pick([`${targetSite}? where you think you're going?`, `woah. ${targetSite}? why tho.`, `${targetSite} again? convince me.`])); $('why').focus(); }
 else if (screen === 'door') speak('pick a key off the rack. which one you want?');
-else { speak('which site we locking up?'); $('lockSite').focus(); }
+else { speak('which website we locking up?'); $('lockSite').focus(); }
 setInterval(frameScene, 1000 / 30);
 document.fonts && document.fonts.ready.then(place);
