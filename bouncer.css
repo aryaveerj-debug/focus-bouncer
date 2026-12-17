@@ -57,7 +57,7 @@ body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
 
 /* ---------- speech bubble ---------- */
 .bubble { --b: #1a1226; position: fixed; max-width: 320px; background: #fffaf0; color: #1a1226; padding: 10px 14px 12px; font: 500 23px/1.15 "Pixelify Sans";
-          filter: drop-shadow(6px 6px 0 rgba(0,0,0,.4)); transform-origin: 0 100%; }
+          transform-origin: 0 100%; }
 .bubble b { display: inline-block; font: 700 13px "Pixelify Sans"; letter-spacing: .16em; background: #1a1226; color: #fff; padding: 2px 7px; margin-bottom: 6px; }
 .bubble::after { content: ""; position: absolute; left: -14px; bottom: 6px; width: 16px; height: 16px; background: #1a1226; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .bubble.pop { animation: pop .2s steps(3); }
@@ -98,7 +98,9 @@ body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
 
 /* tutorial */
 #tour { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-.tour-ring { position: fixed; box-shadow: 0 0 0 9999px rgba(8, 6, 18, .66), 0 0 0 4px var(--teal); transition: all .25s; }
+.tour-ring { position: fixed; outline: 4px solid var(--teal); }
+/* the dark parts around the highlighted thing: four plain boxes (cheap for the graphics card) */
+.tour-dim { position: fixed; background: rgba(8, 6, 18, .66); }
 .tour-ctl { --b: var(--teal); position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center;
   background: #12102a; padding: 12px 16px; pointer-events: auto; font: 600 18px "Pixelify Sans"; color: #cfc8e6; }
 .tour-ctl button { --b: #3a3656; border: none; cursor: pointer; background: #24213e; color: #fff; font: 600 19px "Pixelify Sans"; padding: 8px 14px; }
@@ -106,3 +108,6 @@ body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
 .tour-ctl .ghost { background: none; box-shadow: none; text-decoration: underline; color: #cfc8e6; }
 .tour-ctl button:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
 body.touring .bubble { z-index: 21; }
+
+/* the bubble's drop shadow, done with a plain hard shadow instead of a filter */
+.bubble { box-shadow: 0 -4px 0 0 var(--b), 0 4px 0 0 var(--b), -4px 0 0 0 var(--b), 4px 0 0 0 var(--b), 10px 10px 0 0 rgba(0,0,0,.35); }

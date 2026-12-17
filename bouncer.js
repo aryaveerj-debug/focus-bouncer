@@ -175,7 +175,7 @@ const safeTarget = targetSite && findBlockedSite(targetUrl ?? '', [targetSite]) 
 
 /* ================= scene state ================= */
 const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
-let S, W, H, GY, lay = {}, bg, f = 0, mood = 'idle', lastType = -999;
+let S = 8, W = 0, H = 0, GY = 0, lay = {}, bg, f = 0, mood = 'idle', lastType = -999;
 let doorOpen = 0, doorOpenTarget = 0, glow = 0, bolt = 1, keyAnim = null, keyInLock = false, cars = [], steam = [], drops = [], motes = [];
 let locked = [], selected = null, busy = false, pendingRemove = null;
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -184,6 +184,7 @@ const B = 2;
 const snap = (g) => (x, y, w, h, c) => { g.fillStyle = c; const X = Math.floor(x / B) * B, Y = Math.floor(y / B) * B; g.fillRect(X, Y, Math.max(B, Math.round(w / B) * B), Math.max(B, Math.round(h / B) * B)); };
 
 function layout() {
+  if (innerWidth < 200 || innerHeight < 200) return;      // window minimized or tiny: skip until it's back
   S = Math.max(4, Math.round(innerHeight / 100)); W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S); GY = ev(H - 8);
   canvas.width = W; canvas.height = H; canvas.style.width = W * S + 'px'; canvas.style.height = H * S + 'px';
   document.documentElement.style.setProperty('--s', S);
@@ -421,7 +422,12 @@ let tourAt = -1;
 function showTour(i) {
   tourAt = i; const step = TOUR[i];
   $('tour').hidden = false; document.body.classList.add('touring');
-  Object.assign($('ring').style, Object.fromEntries(Object.entries(step.at()).map(([k, v]) => [k, v + 'px'])));
+  const r = step.at(), px = v => Math.round(v) + 'px', right = r.left + r.width, bottom = r.top + r.height;
+  Object.assign($('ring').style, { left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height) });
+  Object.assign($('dimT').style, { left: 0, top: 0, width: '100vw', height: px(Math.max(0, r.top)) });
+  Object.assign($('dimB').style, { left: 0, top: px(bottom), width: '100vw', bottom: 0 });
+  Object.assign($('dimL').style, { left: 0, top: px(r.top), width: px(Math.max(0, r.left)), height: px(r.height) });
+  Object.assign($('dimR').style, { left: px(right), top: px(r.top), right: 0, height: px(r.height) });
   $('tourStep').textContent = `${i + 1} / ${TOUR.length}`;
   $('tourBack').disabled = i === 0; $('tourNext').textContent = i === TOUR.length - 1 ? "let's go" : 'next';
   speak(step.say); $('tourNext').focus();
@@ -532,5 +538,15 @@ else {
   const { tutorialDone } = await chrome.storage.local.get('tutorialDone');
   if (!tutorialDone) setTimeout(() => showTour(0), 400);
 }
-setInterval(frameScene, 1000 / 30);
+// Draw ~30 times a second, but only while you can see the page. requestAnimationFrame
+// stops by itself when the tab is hidden or the window is minimized, so Dez never
+// uses your computer's power in the background.
+let lastFrame = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (document.hidden || now - lastFrame < 1000 / 30 - 2) return;
+  lastFrame = now;
+  if (W > 0 && H > 0) frameScene();
+}
+requestAnimationFrame(loop);
 document.fonts && document.fonts.ready.then(place);
