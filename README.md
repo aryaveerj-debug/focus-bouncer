@@ -41,3 +41,7 @@ Dez remembers your passes for 24 hours. Your sites, passes and excuses stay on y
 - [ ] Replace the keyword rules in `judge.js` with a real AI bouncer
 - [ ] Stats: how many times you tried to sneak in
 - [ ] Strict mode during homework hours
+
+## License
+
+MIT. You can use, copy and change it, as long as you keep the license note. See [LICENSE](LICENSE).
