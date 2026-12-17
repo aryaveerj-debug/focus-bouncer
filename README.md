@@ -23,7 +23,7 @@ The key rack opens with a short tutorial. Try opening youtube.com to meet Dez.
 - **Get in:** open a locked site, or click its tag on the rack twice. Tell Dez why. Specific school reasons work. Breaks are allowed sometimes, but not back to back.
 - **Stop locking a site:** click the × next to its tag twice.
 
-Dez remembers your passes for 24 hours. Everything stays on your computer, and nothing is sent anywhere.
+Dez remembers your passes for 24 hours. Your sites, passes and excuses stay on your computer. The only thing it loads from the internet is the pixel font (from Google Fonts).
 
 ## What's in here
 
