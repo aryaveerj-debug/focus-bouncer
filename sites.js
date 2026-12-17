@@ -1,6 +1,9 @@
 // Shared helpers: which sites are blocked, and who has a pass to get in.
 // Everything is saved with chrome.storage.local, so it survives closing Chrome.
 
+// "2026-12-17" in your own time zone.
+export const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString("en-CA");
+
 export const DEFAULT_BLOCKED = ["youtube.com", "tiktok.com", "instagram.com"];
 export const PASS_MINUTES = 10;
 
@@ -58,14 +61,14 @@ export function guessSite(input) {
   return cleanSite(bare.includes(".") ? bare : bare + ".com");
 }
 
-// Dez's memory: every pass he gave (which site, when, how long, was it a break)
-// and your recent reasons, so the same tricks stop working.
+// Dez's memory: every pass he gave today (which site, when, how long, was it a break)
+// and today's reasons. It starts fresh every day at midnight, your time.
 export async function getHistory() {
   const { history } = await chrome.storage.local.get("history");
-  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const today = dayKey();
   return {
-    grants: (history?.grants ?? []).filter((g) => g.at > dayAgo),
-    reasons: (history?.reasons ?? []).filter((r) => r.at > dayAgo),
+    grants: (history?.grants ?? []).filter((g) => dayKey(g.at) === today),
+    reasons: (history?.reasons ?? []).filter((r) => dayKey(r.at) === today),
   };
 }
 export async function saveHistory(history) {
@@ -87,8 +90,6 @@ export function cleanSite(input) {
 
 // ---------- the tracker (everything stays in chrome.storage on this computer) ----------
 
-// "2026-12-17" in your own time zone.
-export const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString("en-CA");
 const KEEP_DAYS = 30;
 
 // Something Dez saw: a blocked visit, a yes, or a no (with the excuse and his reply).

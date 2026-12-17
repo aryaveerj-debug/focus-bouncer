@@ -6,7 +6,7 @@
 // judge(reason, site, history) returns:
 //   { allowed: true/false, minutes, isBreak, message: what Dez says }
 // history = { grants: [{ site, at, minutes, isBreak }], reasons: [{ text, site, at }] }
-// covering the last 24 hours, so Dez remembers what he already let you do.
+// covering today only (it resets at midnight), so Dez remembers what he already let you do.
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const MIN = 60 * 1000;
@@ -15,10 +15,37 @@ const ago = (t) => Math.round((Date.now() - t) / MIN);
 // Sites that are almost only for fun, so "school" needs real proof there.
 const FUN_SITES = ["tiktok.com", "instagram.com", "netflix.com", "twitch.tv", "roblox.com", "snapchat.com", "x.com", "reddit.com", "discord.com"];
 
-const WORK_WORDS = /homework|\bhw\b|test|exam|quiz|study|class|teacher|project|assignment|essay|notes|research|tutorial|lecture|group|school|lab|revision|revise|practice/;
+const WORK_WORDS = /\b(?:homework|test|exam|quiz|study|studying|class|teacher|tutor|project|assignment|essay|notes|research|tutorial|lecture|group|school|lab|revision|revise|practice|presentation|slides|worksheet|reading|textbook|course|deadline|college|application|internship|interview|portfolio|learn|lesson|club|robotics)/;
 // A real school reason names WHAT it's for: a subject, a topic, or something specific.
-const DETAIL = /math|calc|algebra|geometry|stats|bio|chem|physics|science|history|english|spanish|french|hindi|geo|econ|coding|code|python|java|art|music|essay on|video on|about|chapter|unit|lesson|khan|crash course|due|tomorrow|tonight|friday|monday|\d/;
-const BREAK_WORDS = /break|rest|tired|chill|relax|brain|fried|exhausted|quick|breather|decompress|bored|one video|just a bit/;
+const DETAIL = /math|calc|algebra|geometry|trig|stats|statistics|bio|chem|physics|science|history|english|literature|spanish|french|hindi|geo|econ|government|psych|coding|code|python|java|art|music|essay on|video on|about|chapter|unit|lesson|khan|crash course|due|tomorrow|tonight|today|monday|tuesday|wednesday|thursday|friday|weekend|\d/;
+const BREAK_WORDS = /\b(?:break|rest|tired|chill|relax|brain|breather|decompress|bored|one video|just a bit|stressed|overwhelmed|headache|head hurts|recharge|reset|snack|eat|lunch|dinner|scroll|friend|text|message|reply|call|catch up)\b/;
+
+// Slang and short forms -> plain words, so "need 5 mins bc im cooked fr" is understood.
+const SLANG = {
+  hw: "homework", hmwk: "homework", homewrk: "homework", assignmnt: "assignment", proj: "project", pres: "presentation", ws: "worksheet",
+  tmrw: "tomorrow", tmr: "tomorrow", tmrrw: "tomorrow", "2moro": "tomorrow", tn: "tonight", tonite: "tonight", rn: "right now", asap: "right now",
+  pls: "please", plz: "please", pleas: "please", u: "you", ur: "your", r: "are", y: "why", im: "i am", ima: "i am going to", imma: "i am going to",
+  finna: "going to", gonna: "going to", wanna: "want to", gotta: "have to", tryna: "trying to", lemme: "let me", gimme: "give me", idk: "i do not know",
+  bc: "because", bcuz: "because", cuz: "because", cus: "because", cause: "because", b4: "before", w: "with", wit: "with", abt: "about", bout: "about",
+  vid: "video", vids: "videos", yt: "youtube", insta: "instagram", ig: "instagram", dc: "discord", gc: "group chat",
+  m: "minutes", min: "minutes", mins: "minutes", minute: "minutes", mn: "minutes", sec: "second", secs: "seconds", hr: "hour", hrs: "hours", h: "hours",
+  chem: "chemistry", bio: "biology", calc: "calculus", precalc: "precalculus", eng: "english", lit: "literature", sci: "science", gov: "government", psych: "psychology", apush: "history class", whap: "history class",
+  studyin: "studying", doin: "doing", watchin: "watching", workin: "working", tryin: "trying", readin: "reading",
+  cooked: "tired", fried: "tired", dead: "tired", exhausted: "tired", drained: "tired", sleepy: "tired", burnt: "tired", burned: "tired", done: "tired",
+  ngl: "", fr: "", frfr: "", lowkey: "", highkey: "", deadass: "", bro: "", bruh: "", fam: "", ong: "", istg: "", lol: "", lmao: "", lmfao: "",
+  bestie: "", tbh: "", fs: "", fax: "", icl: "", twin: "", gng: "", chief: "", dude: "", like: "", literally: "", genuinely: "", actually: "", sooo: "", so: "so",
+};
+const NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, sixty: 60, few: 5, couple: 5 };
+
+function normalize(text) {
+  return text.toLowerCase()
+    .replace(/(\d+)([a-z]+)/g, "$1 $2")            // "10mins" -> "10 mins"
+    .replace(/(.)\1{2,}/g, "$1")                    // "pleaseeee" -> "please", "brooo" -> "bro"
+    .split(/[^a-z0-9+']+/).filter(Boolean)
+    .map((w) => w.replace(/'/g, ""))
+    .map((w) => (w in SLANG ? SLANG[w] : w in NUMBERS ? String(NUMBERS[w]) : w))
+    .filter(Boolean).join(" ");
+}
 
 const NOPE = [
   "nah bro. HELL no.",
@@ -31,22 +58,25 @@ const NOPE = [
 
 function decide(reason, site, history) {
   const text = reason.trim();
-  const low = text.toLowerCase();
+  const low = normalize(text);
   const words = text.split(/\s+/).filter(Boolean);
   const grantsHere = history.grants.filter((g) => g.site === site);
   const breaks = history.grants.filter((g) => g.isBreak);
 
   // --- the classic workarounds ---
   if (words.length < 4) return no(pick(["that's not even a sentence 💀", "use your words, chief.", "four words minimum. come on."]));
-  if (!/[aeiou]/.test(low) || /(.)\1{4,}/.test(low)) return no("keyboard smash ain't a reason lol");
+  if (!/[aeiou]/.test(text.toLowerCase()) || /(.)\1{5,}/.test(text)) return no("keyboard smash ain't a reason lol");
   if (/(please|pls|plz)\W*(please|pls|plz)/.test(low)) return no("begging doesn't work on me.");
   const copied = history.reasons.find((r) => similar(r.text, text) > 0.7);
   if (copied) return no(`you already tried that one ${ago(copied.at)} min ago. new excuse.`);
 
   // How long are they asking for? ("10 min", "5 minutes", "half an hour", "an hour")
-  let asked = +(low.match(/(\d+)\s*(m|min|mins|minute|minutes)\b/) || [])[1] || 0;
-  if (/half an hour/.test(low)) asked = 30;
-  if (/\b\d+\s*(h|hr|hrs|hour|hours)\b|an hour/.test(low)) asked = 60;
+  let asked = +(low.match(/(\d+) minutes/) || [])[1] || 0;
+  let askedLabel = `${asked} mins`;
+  if (!asked && /\b(a|1) (minutes|second|seconds)\b/.test(low)) { asked = 5; askedLabel = "a sec"; }   // "gimme a min"
+  if (/half an hour|half hour/.test(low)) asked = 30;
+  if (/half an hour|half hour/.test(low)) askedLabel = "half an hour";
+  if (/\b\d+ hours?\b|an hour/.test(low)) { const h = +(low.match(/(\d+) hours?/) || [])[1] || 1; asked = 60 * h; askedLabel = h === 1 ? "an hour" : `${h} hours`; }
 
   // Already used this site a lot today? Then he's done.
   const recentHere = grantsHere.filter((g) => Date.now() - g.at < 60 * MIN);
@@ -66,9 +96,9 @@ function decide(reason, site, history) {
   }
 
   // --- breaks: allowed sometimes, never back to back, never twice on the same site ---
-  if (asked > 0 && !BREAK_WORDS.test(low)) return no(pick([`${asked} mins for WHAT tho?`, "asking for minutes isn't a reason. why?", "time for what? i need a reason."]));
+  if (asked > 0 && !BREAK_WORDS.test(low)) return no(pick([`${askedLabel} for WHAT tho?`, "asking for minutes isn't a reason. why?", "time for what? i need a reason."]));
   if (BREAK_WORDS.test(low)) {
-    if (words.length < 6) return no("a break from what? tell me what you've been doing.");
+    if (words.length < 4) return no("a break from what? tell me what you've been doing.");
     if (asked > 10) return no(`${asked} minutes?? breaks are 5 mins. 10 if you're lucky.`);
     const breakHere = grantsHere.find((g) => g.isBreak && Date.now() - g.at < 3 * 60 * MIN);
     if (breakHere) return no(`you already took a ${site} break ${ago(breakHere.at)} min ago. not again.`);

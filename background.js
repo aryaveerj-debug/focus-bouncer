@@ -48,8 +48,13 @@ chrome.action.onClicked.addListener(() => {
 });
 
 // The first time the extension is installed, open the key rack so the tutorial runs.
-chrome.runtime.onInstalled.addListener(({ reason }) => {
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
   if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("bouncer.html?mode=keys") });
+  // One-time clean slate when updating from before 0.3.1 (wipes the passes used up while testing).
+  // Screen time and the log are kept.
+  if (reason === "update" && previousVersion && previousVersion.localeCompare("0.3.1", undefined, { numeric: true }) < 0) {
+    await chrome.storage.local.set({ passes: {}, history: { grants: [], reasons: [] } });
+  }
 });
 
 // ---------------- screen-time tracker ----------------
