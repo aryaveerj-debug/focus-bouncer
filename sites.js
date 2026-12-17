@@ -58,12 +58,15 @@ export function guessSite(input) {
   return cleanSite(bare.includes(".") ? bare : bare + ".com");
 }
 
-// Breaks Dez has handed out today, so he gets stricter each time.
+// Dez's memory: every pass he gave (which site, when, how long, was it a break)
+// and your recent reasons, so the same tricks stop working.
 export async function getHistory() {
   const { history } = await chrome.storage.local.get("history");
-  const today = new Date().toDateString();
-  if (!history || history.day !== today) return { day: today, breaksToday: 0, lastReason: "" };
-  return history;
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  return {
+    grants: (history?.grants ?? []).filter((g) => g.at > dayAgo),
+    reasons: (history?.reasons ?? []).filter((r) => r.at > dayAgo),
+  };
 }
 export async function saveHistory(history) {
   await chrome.storage.local.set({ history });

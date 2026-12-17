@@ -398,11 +398,13 @@ $('keyUI').onsubmit = async e => {
   if (!site) { speak('write a real site on the tag, chief.'); return; }
   if (locked.includes(site)) { speak(`${site} is already locked. relax.`); return; }
   if (locked.length >= 8) { speak('rack\'s full. throw a key away first.'); return; }
-  busy = true; $('tag').classList.add('flying'); bolt = 0; keyAnim = { t: 0, site, mode: 'lock' }; speak('say less.');
-};
-async function onLocked(site) {
+  // Save the lock straight away. The animation is just for show, and Chrome slows
+  // animations down if you switch tabs, so we never wait for it before saving.
   const { blocked } = await getState();
   if (!blocked.includes(site)) await chrome.storage.local.set({ blocked: [...blocked, site] });
+  busy = true; $('tag').classList.add('flying'); bolt = 0; keyAnim = { t: 0, site, mode: 'lock' }; speak('say less.');
+};
+function onLocked(site) {
   $('lockSite').value = '';
   speak(pick([`${site}? locked. nobody gets in without a reason.`, `done. ${site} is behind me now.`, `${site} locked. good call ngl.`]));
 }
@@ -424,8 +426,8 @@ $('doorUI').onsubmit = async e => {
   busy = true; $('knock').disabled = true; setMood('sus', 'hmm…');
   const history = await getHistory();
   const [verdict] = await Promise.all([judge(reason, selected, history), new Promise(r => setTimeout(r, 1000))]);
-  history.lastReason = reason;
-  if (verdict.allowed && verdict.isBreak) history.breaksToday++;
+  history.reasons = [{ text: reason, site: selected, at: Date.now() }, ...history.reasons].slice(0, 12);
+  if (verdict.allowed) history.grants.push({ site: selected, at: Date.now(), minutes: verdict.minutes, isBreak: !!verdict.isBreak });
   await saveHistory(history);
   if (!verdict.allowed) { busy = false; $('knock').disabled = false; setMood('nope', verdict.message); $('why').select(); return; }
   pass = { site: selected, minutes: verdict.minutes };
