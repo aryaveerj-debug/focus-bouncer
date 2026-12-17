@@ -39,3 +39,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 chrome.action.onClicked.addListener(() => {
   chrome.tabs.create({ url: chrome.runtime.getURL("bouncer.html?mode=keys") });
 });
+
+// The first time the extension is installed, open the key rack so the tutorial runs.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("bouncer.html?mode=keys") });
+});

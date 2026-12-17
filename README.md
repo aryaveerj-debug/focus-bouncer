@@ -9,7 +9,7 @@ A Chrome extension that guards your most distracting sites. Try to open one and 
 3. Click **Load unpacked** and pick this `focus-bouncer` folder
 4. Go to youtube.com and meet Dez, the bouncer
 
-Click the extension's icon (pin it from the puzzle-piece menu) to open the **key rack**: write a site on the key tag and press Enter to lock it. Click a key twice to remove it.
+Click the extension's icon (pin it from the puzzle-piece menu) to open the **key rack**: write a website on the key tag and press Enter to lock it. Click a tag to ask Dez to let you in, or × to stop locking it. A short tutorial runs the first time.
 
 ## What's in here
 

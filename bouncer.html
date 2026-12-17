@@ -32,8 +32,21 @@
 
   <div class="hud px" id="hud"><b id="hudStep"></b><span id="hudText"></span></div>
   <nav class="tabs" aria-label="Settings">
+    <button class="px" id="tourBtn" type="button" hidden>tutorial</button>
+    <button class="px" id="resetBtn" type="button" hidden>reset passes</button>
     <button class="px snd" id="snd" aria-pressed="true">sound: on</button>
   </nav>
+
+  <!-- First-time tutorial: dims the screen and points at one thing at a time. -->
+  <div id="tour" hidden>
+    <div class="tour-ring" id="ring"></div>
+    <div class="tour-ctl px" role="dialog" aria-label="Tutorial">
+      <span id="tourStep"></span>
+      <button type="button" id="tourSkip" class="ghost">skip</button>
+      <button type="button" id="tourBack" class="px">back</button>
+      <button type="button" id="tourNext" class="px">next</button>
+    </div>
+  </div>
   <button class="leave px" id="leave" type="button">← back to work</button>
 
   <script type="module" src="bouncer.js"></script>

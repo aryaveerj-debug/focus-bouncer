@@ -29,7 +29,7 @@ const NOPE = [
   "that ain't a reason, that's a vibe. denied.",
 ];
 
-export async function judge(reason, site, history = { grants: [], reasons: [] }) {
+function decide(reason, site, history) {
   const text = reason.trim();
   const low = text.toLowerCase();
   const words = text.split(/\s+/).filter(Boolean);
@@ -81,7 +81,45 @@ export async function judge(reason, site, history = { grants: [], reasons: [] })
     return yes(minutes, pick([`fine. ${minutes} mins. i'm counting.`, `ok, ${minutes} min break. don't make it weird.`, `${minutes} mins. then back to it.`]), true);
   }
 
-  return no(pick(NOPE));
+  return no(`${pick(NOPE)} that's not a reason. name the class + what for.`);
+}
+
+
+// Lines that make you think twice about going in at all.
+const NUDGES = [
+  "be honest, 10 min turns into 45 every time.",
+  "the feed will still be there later. your work won't do itself.",
+  "you locked this for a reason. trust past you.",
+  "future you is begging you rn.",
+  "finish one thing first, then come ask me again.",
+  "20 more mins of work and i'll actually listen.",
+  "nothing on there is better than being done early.",
+];
+
+// "10 min of youtube.com and 5 min of reddit.com"
+function summary(grants) {
+  const bySite = {};
+  for (const g of grants) bySite[g.site] = (bySite[g.site] ?? 0) + g.minutes;
+  const parts = Object.entries(bySite).map(([s, m]) => `${m} min of ${s}`);
+  return parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts.at(-1) : parts[0];
+}
+
+// Dez always says WHY he said no, reminds you what he already gave you today,
+// and adds something to make you not want to go in at all.
+export async function judge(reason, site, history = { grants: [], reasons: [] }) {
+  const verdict = decide(reason, site, history);
+  if (verdict.allowed) return verdict;
+  const today = history.grants.filter((g) => new Date(g.at).toDateString() === new Date().toDateString());
+  const extra = [];
+  if (today.length && !/min/.test(verdict.message)) extra.push(`i already gave you ${summary(today)} today. maybe later.`);
+  const msg = [verdict.message, ...extra].join(" ");
+  if (msg.length < 110) extra.push(pick(NUDGES));   // keep the bubble readable
+  return { ...verdict, message: [verdict.message, ...extra].join(" ") };
+}
+
+// Total minutes of passes today, for the "today so far" line.
+export function minutesToday(history) {
+  return history.grants.filter((g) => new Date(g.at).toDateString() === new Date().toDateString()).reduce((t, g) => t + g.minutes, 0);
 }
 
 // How alike two reasons are (0 = nothing shared, 1 = same words).

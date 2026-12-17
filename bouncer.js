@@ -3,7 +3,7 @@
 // bouncer.html?mode=keys     -> the key rack, where you lock and unlock sites.
 
 import { getState, grantPass, findBlockedSite, guessSite, getHistory, saveHistory } from "./sites.js";
-import { judge } from "./judge.js";
+import { judge, minutesToday } from "./judge.js";
 
 
 /* ================= pixel engine (hue-shifted ramps + selective outline) ================= */
@@ -356,9 +356,16 @@ function renderRack() {
   const rack = $('rack'), spots = $('spots'); rack.innerHTML = ''; spots.innerHTML = '';
   locked.forEach((site, i) => {
     const t = document.createElement('button'); t.type = 'button';
-    t.className = 'px' + (site === selected && screen === 'door' ? ' using' : '') + (site === pendingRemove ? ' trash' : '');
-    t.textContent = site; t.onclick = () => clickKey(site); rack.appendChild(t);
-    const sp = document.createElement('button'); sp.type = 'button'; sp.className = 'spot'; sp.setAttribute('aria-label', `${screen === 'door' ? 'use' : 'remove'} the ${site} key`);
+    t.className = 'px' + (site === selected && screen === 'door' ? ' using' : '');
+    t.textContent = site; t.onclick = () => clickKey(site);
+    if (screen === 'key') {
+      t.title = `ask Dez to let you into ${site}`;
+      const row = document.createElement('div'); row.className = 'row';
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'px x' + (site === pendingRemove ? ' trash' : '');
+      x.textContent = site === pendingRemove ? 'sure?' : '×'; x.setAttribute('aria-label', `stop locking ${site}`); x.onclick = () => removeKey(site);
+      row.append(t, x); rack.appendChild(row);
+    } else rack.appendChild(t);
+    const sp = document.createElement('button'); sp.type = 'button'; sp.className = 'spot'; sp.setAttribute('aria-label', `use the ${site} key`);
     Object.assign(sp.style, { left: (lay.rackX + (i % 4) * 6) * S + 'px', top: (lay.rackY + 1 + Math.floor(i / 4) * 14) * S + 'px', width: 7 * S + 'px', height: 13 * S + 'px' });
     sp.onclick = () => clickKey(site); spots.appendChild(sp);
   });
@@ -377,19 +384,57 @@ function setMood(m, text) {
 async function clickKey(site) {
   audio();
   if (busy) return;
-  if (screen === 'key') {                          // on the key rack: click twice to throw a key away
-    if (pendingRemove !== site) { pendingRemove = site; SFX.jingle(); speak(`throw away the ${site} key? click it again.`); renderRack(); setTimeout(() => { if (pendingRemove === site) { pendingRemove = null; renderRack(); } }, 4000); return; }
-    pendingRemove = null;
-    const { blocked } = await getState();
-    await chrome.storage.local.set({ blocked: blocked.filter(s => s !== site) });
-    SFX.nope(); speak(`aight. ${site} is free now. hope you know what you're doing.`);
-    return;                                        // the rack redraws itself when storage changes
+  if (screen === 'key') {                          // on the key rack: take that key to the door and ask
+    busy = true; SFX.jingle(); speak(`the ${site} key? aight, meet me at the door.`);
+    setTimeout(() => { location.href = `bouncer.html?site=${encodeURIComponent(site)}&url=${encodeURIComponent('https://' + site + '/')}`; }, 700);
+    return;
   }
   selected = site; SFX.jingle(); mood = 'idle';
   $('site').value = site; $('found').textContent = `using the ${site} key`;
   speak(pick([`the ${site} key? aight. why tho.`, `${site}, huh. convince me.`, `ok ${site}. what's the reason?`]));
   renderRack(); $('why').focus();
 }
+async function removeKey(site) {                   // the x next to a tag: click twice to stop locking a site
+  audio(); if (busy) return;
+  if (pendingRemove !== site) {
+    pendingRemove = site; SFX.jingle(); speak(`stop locking ${site}? you sure? click it again.`); renderRack();
+    setTimeout(() => { if (pendingRemove === site) { pendingRemove = null; renderRack(); } }, 4000); return;
+  }
+  pendingRemove = null;
+  const { blocked } = await getState();
+  await chrome.storage.local.set({ blocked: blocked.filter(s => s !== site) });
+  SFX.nope(); speak(`aight. ${site} is free now. hope you know what you're doing.`);
+}
+
+/* ================= tutorial (first time only, can be replayed) ================= */
+const rectOf = (x, y, w, h) => ({ left: x * S, top: y * S, width: w * S, height: h * S });
+const elRect = id => { const r = $(id).getBoundingClientRect(); return { left: r.left - 8, top: r.top - 8, width: r.width + 16, height: r.height + 16 }; };
+const TOUR = [
+  { at: () => rectOf(lay.bx, lay.by, 40, 72), say: "yo. i'm Dez. i guard the websites that eat your time." },
+  { at: () => elRect('tag'), say: "write a website on this tag, like youtube or reddit, then press Enter. i lock it." },
+  { at: () => elRect('rack'), say: "every locked site gets a key here. click a tag when you actually need in. × stops locking it." },
+  { at: () => rectOf(lay.dx - 4, lay.dy - 4, lay.dw + 8, lay.dh + 4), say: "open a locked site and you end up at this door. you tell me why. i decide." },
+  { at: () => rectOf(lay.bx, lay.by, 40, 72), say: "school stuff? say the class + what for. a break? earn it. i remember everything for 24 hours." },
+  { at: () => rectOf(lay.bx, lay.by, 40, 72), say: "i'm not here to be nice. i'm here so you finish early. now lock something." },
+];
+let tourAt = -1;
+function showTour(i) {
+  tourAt = i; const step = TOUR[i];
+  $('tour').hidden = false; document.body.classList.add('touring');
+  Object.assign($('ring').style, Object.fromEntries(Object.entries(step.at()).map(([k, v]) => [k, v + 'px'])));
+  $('tourStep').textContent = `${i + 1} / ${TOUR.length}`;
+  $('tourBack').disabled = i === 0; $('tourNext').textContent = i === TOUR.length - 1 ? "let's go" : 'next';
+  speak(step.say); $('tourNext').focus();
+}
+async function endTour() {
+  tourAt = -1; $('tour').hidden = true; document.body.classList.remove('touring');
+  await chrome.storage.local.set({ tutorialDone: true });
+  speak('which website we locking up?'); $('lockSite').focus();
+}
+$('tourNext').onclick = () => { audio(); tourAt < TOUR.length - 1 ? showTour(tourAt + 1) : endTour(); };
+$('tourBack').onclick = () => tourAt > 0 && showTour(tourAt - 1);
+$('tourSkip').onclick = endTour;
+addEventListener('keydown', e => { if (tourAt >= 0 && e.key === 'Escape') endTour(); });
 
 /* ================= key rack screen: lock a new site ================= */
 $('keyUI').onsubmit = async e => {
@@ -457,20 +502,35 @@ $('snd').onclick = () => { MUTED = !MUTED; localStorage.setItem('fb-muted', MUTE
 $('leave').onclick = async () => { const tab = await chrome.tabs.getCurrent(); if (tab) chrome.tabs.remove(tab.id); else history.back(); };
 
 $('doorUI').hidden = screen !== 'door'; $('keyUI').hidden = screen !== 'key';
+$('tourBtn').hidden = $('resetBtn').hidden = screen !== 'key';
+$('tourBtn').onclick = () => { audio(); showTour(0); };
+let resetArmed = false;
+$('resetBtn').onclick = async () => {                // for testing: forget every pass and excuse
+  audio();
+  if (!resetArmed) { resetArmed = true; $('resetBtn').textContent = 'click again to reset'; speak('wipe every pass and excuse i remember? click again.'); setTimeout(() => { resetArmed = false; $('resetBtn').textContent = 'reset passes'; }, 4000); return; }
+  resetArmed = false; $('resetBtn').textContent = 'reset passes';
+  await chrome.storage.local.set({ passes: {}, history: { grants: [], reasons: [] } });
+  SFX.turn(); speak('clean slate. i forgot everything. don\'t make me regret it.');
+};
 if (screen === 'key') {
   bolt = 0;
   $('hudStep').textContent = 'THE KEY RACK';
-  $('hudText').textContent = 'write a website on his key tag + Enter to lock it. click a key twice to remove it.';
+  $('hudText').textContent = 'write a website on the key tag + Enter to lock it. click a tag to ask to get in.';
   document.title = 'Focus Bouncer: key rack';
 } else {
   $('hudStep').textContent = targetSite ? `YOU TRIED TO OPEN ${targetSite.toUpperCase()}` : 'AT THE DOOR';
   $('hudText').textContent = 'say why you need in. he decides.';
+  getHistory().then(h => { const m = minutesToday(h); if (m) $('hudText').textContent = `today so far: ${m} min on locked sites. say why you need in.`; });
 }
 addEventListener('resize', layout);
 layout();
 await loadKeys();
 if (screen === 'door' && targetSite && locked.includes(targetSite)) { selected = targetSite; $('site').value = targetSite; $('found').textContent = `using the ${targetSite} key`; renderRack(); speak(pick([`${targetSite}? where you think you're going?`, `woah. ${targetSite}? why tho.`, `${targetSite} again? convince me.`])); $('why').focus(); }
 else if (screen === 'door') speak('pick a key off the rack. which one you want?');
-else { speak('which website we locking up?'); $('lockSite').focus(); }
+else {
+  speak('which website we locking up?'); $('lockSite').focus();
+  const { tutorialDone } = await chrome.storage.local.get('tutorialDone');
+  if (!tutorialDone) setTimeout(() => showTour(0), 400);
+}
 setInterval(frameScene, 1000 / 30);
 document.fonts && document.fonts.ready.then(place);

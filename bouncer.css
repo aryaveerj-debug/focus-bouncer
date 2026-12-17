@@ -86,3 +86,23 @@ body { font-family: "Pixelify Sans", system-ui, sans-serif; color: var(--ink); }
 .leave:hover, .leave:focus-visible { --b: var(--teal); outline: none; }
 .rack button.trash { --b: #e05a7a; background: #ffe3ea; }
 .rack button.trash::after { content: " · click again to remove"; font-weight: 500; color: #7a1e3a; }
+
+/* key rack page: each tag opens the door for that site, x removes it */
+.rack .row { display: flex; gap: 6px; align-items: center; }
+.rack .row:nth-child(odd) { transform: rotate(-3deg); } .rack .row:nth-child(even) { transform: rotate(2deg); margin-left: 8px; }
+.rack .row button { transform: none; margin: 0; }
+.rack .row .x { --b: #9c8c6a; padding: 4px 8px; font-weight: 700; }
+.rack .row .x::before { display: none; }
+.rack .row .x.trash { --b: var(--berry); background: #ffe3ea; color: #7a1e3a; }
+.tabs button[hidden] { display: none; }
+
+/* tutorial */
+#tour { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.tour-ring { position: fixed; box-shadow: 0 0 0 9999px rgba(8, 6, 18, .66), 0 0 0 4px var(--teal); transition: all .25s; }
+.tour-ctl { --b: var(--teal); position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center;
+  background: #12102a; padding: 12px 16px; pointer-events: auto; font: 600 18px "Pixelify Sans"; color: #cfc8e6; }
+.tour-ctl button { --b: #3a3656; border: none; cursor: pointer; background: #24213e; color: #fff; font: 600 19px "Pixelify Sans"; padding: 8px 14px; }
+.tour-ctl #tourNext { --b: #12302e; background: var(--teal); color: #08201e; }
+.tour-ctl .ghost { background: none; box-shadow: none; text-decoration: underline; color: #cfc8e6; }
+.tour-ctl button:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+body.touring .bubble { z-index: 21; }
